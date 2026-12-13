@@ -10,5 +10,9 @@
 -keep class com.runtrack.app.export.BackupException { *; }
 -keep class com.runtrack.app.export.BackupException$* { *; }
 
+# Keep osmdroid classes used via reflection and tile provider factories
+-keep class org.osmdroid.** { *; }
+-dontwarn org.osmdroid.**
+
 # Preserve source file names and line numbers in stack traces
 -keepattributes SourceFile,LineNumberTable

@@ -1,48 +1,65 @@
 package com.runtrack.app.feature.map
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
+import android.graphics.Paint
+import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.Drawable
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
-import com.google.android.gms.common.ConnectionResult
-import com.google.android.gms.common.GoogleApiAvailability
-import com.google.android.gms.maps.model.LatLng
-import com.google.android.gms.maps.model.MapStyleOptions
 import com.runtrack.app.BuildConfig
-import com.runtrack.app.R
 import com.runtrack.app.core.util.GeoPoint
 import com.runtrack.app.core.util.PolylineSimplifier
 import com.runtrack.app.domain.model.TrackPoint
+import java.io.File
+import java.util.concurrent.atomic.AtomicBoolean
+import org.osmdroid.config.Configuration
+import org.osmdroid.util.GeoPoint as OsmGeoPoint
 
 enum class MapAvailabilityState {
     AVAILABLE,
-    MISSING_API_KEY,
-    OFFLINE,
-    PLAY_SERVICES_UNAVAILABLE
+    OFFLINE
 }
 
 /**
- * Helper isolasi Google Maps (ATURAN.md Bagian 11 & 14.1):
- * Memastikan peta tidak pernah memicu crash saat offline, API key kosong, atau Play Services bermasalah.
+ * Helper isolasi peta OpenStreetMap / osmdroid (ATURAN.md Bagian 11 & 14.1):
+ * - Gratis tanpa API key & tanpa izin storage luas (cache tile disimpan di cacheDir privat aplikasi).
+ * - Kegagalan jaringan atau mode offline tidak pernah memicu crash maupun mengganggu TrackingService.
  */
 object MapAvailability {
 
-    fun isApiKeyConfigured(): Boolean = BuildConfig.HAS_MAPS_API_KEY
+    private val osmInitialized = AtomicBoolean(false)
 
-    fun check(context: Context): MapAvailabilityState {
-        if (!BuildConfig.HAS_MAPS_API_KEY) {
-            return MapAvailabilityState.MISSING_API_KEY
-        }
-        val gmsStatus = runCatching {
-            GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(context)
-        }.getOrDefault(ConnectionResult.SERVICE_MISSING)
-        if (gmsStatus != ConnectionResult.SUCCESS) {
-            return MapAvailabilityState.PLAY_SERVICES_UNAVAILABLE
-        }
-        if (!isNetworkConnected(context)) {
-            return MapAvailabilityState.OFFLINE
-        }
-        return MapAvailabilityState.AVAILABLE
+    // Konversi luminance (Rec. 601) terbalik ke palet gelap dingin agar jalan & label terbaca jelas
+    // tanpa artefak warna magenta/sian dari invert RGB mentah.
+    private const val LUMA_R = 0.299f
+    private const val LUMA_G = 0.587f
+    private const val LUMA_B = 0.114f
+    private const val DARK_SCALE = -0.85f
+    private const val DARK_OFFSET_R = 226f
+    private const val DARK_OFFSET_G = 230f
+    private const val DARK_OFFSET_B = 238f
+
+    fun ensureOsmInitialized(context: Context) {
+        if (!osmInitialized.compareAndSet(false, true)) return
+        val appContext = context.applicationContext
+        val config = Configuration.getInstance()
+        config.userAgentValue = "${BuildConfig.APPLICATION_ID}/${BuildConfig.VERSION_NAME}"
+        val basePath = File(appContext.cacheDir, "osmdroid").apply { mkdirs() }
+        val tileCache = File(basePath, "tiles").apply { mkdirs() }
+        config.osmdroidBasePath = basePath
+        config.osmdroidTileCache = tileCache
     }
+
+    fun check(context: Context): MapAvailabilityState =
+        if (isNetworkConnected(context)) {
+            MapAvailabilityState.AVAILABLE
+        } else {
+            MapAvailabilityState.OFFLINE
+        }
 
     fun isNetworkConnected(context: Context): Boolean {
         val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
@@ -52,15 +69,53 @@ object MapAvailability {
         return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
     }
 
-    fun loadDarkMapStyle(context: Context): MapStyleOptions? =
-        runCatching {
-            MapStyleOptions.loadRawResourceStyle(context, R.raw.map_style_dark)
-        }.getOrNull()
+    fun createDarkMapColorFilter(): ColorMatrixColorFilter {
+        val r = DARK_SCALE * LUMA_R
+        val g = DARK_SCALE * LUMA_G
+        val b = DARK_SCALE * LUMA_B
+        val matrix = ColorMatrix(
+            floatArrayOf(
+                r, g, b, 0f, DARK_OFFSET_R,
+                r, g, b, 0f, DARK_OFFSET_G,
+                r, g, b, 0f, DARK_OFFSET_B,
+                0f, 0f, 0f, 1f, 0f
+            )
+        )
+        return ColorMatrixColorFilter(matrix)
+    }
+
+    fun createCircleMarkerDrawable(
+        context: Context,
+        fillColorArgb: Int,
+        ringColorArgb: Int,
+        radiusDp: Float = 7f
+    ): Drawable {
+        val density = context.resources.displayMetrics.density
+        val radiusPx = (radiusDp * density).coerceAtLeast(6f)
+        val strokePx = (2.2f * density).coerceAtLeast(2f)
+        val sizePx = ((radiusPx + strokePx) * 2f).toInt().coerceAtLeast(16)
+        val center = sizePx / 2f
+
+        val bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+
+        val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = ringColorArgb
+            style = Paint.Style.FILL
+        }
+        val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = fillColorArgb
+            style = Paint.Style.FILL
+        }
+        canvas.drawCircle(center, center, radiusPx + strokePx * 0.65f, ringPaint)
+        canvas.drawCircle(center, center, radiusPx, fillPaint)
+        return BitmapDrawable(context.resources, bitmap)
+    }
 
     fun groupAndSimplifySegments(
         points: List<TrackPoint>,
         toleranceMeters: Double = PolylineSimplifier.DEFAULT_RENDER_TOLERANCE_METERS
-    ): List<List<LatLng>> {
+    ): List<List<OsmGeoPoint>> {
         if (points.isEmpty()) return emptyList()
         return points
             .groupBy { it.segmentIndex }
@@ -73,7 +128,7 @@ object MapAvailability {
     fun simplifyTrackSegment(
         segmentPoints: List<TrackPoint>,
         toleranceMeters: Double = PolylineSimplifier.DEFAULT_RENDER_TOLERANCE_METERS
-    ): List<LatLng> {
+    ): List<OsmGeoPoint> {
         if (segmentPoints.isEmpty()) return emptyList()
         val geoPoints = segmentPoints.map { GeoPoint(it.latitude, it.longitude) }
         val renderPoints = if (geoPoints.size > PolylineSimplifier.MAX_POINTS_BEFORE_SIMPLIFY) {
@@ -81,6 +136,6 @@ object MapAvailability {
         } else {
             geoPoints
         }
-        return renderPoints.map { LatLng(it.latitude, it.longitude) }
+        return renderPoints.map { OsmGeoPoint(it.latitude, it.longitude) }
     }
 }

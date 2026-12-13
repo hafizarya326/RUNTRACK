@@ -40,7 +40,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.runtrack.app.R
 import com.runtrack.app.core.location.LocationUtils
 import com.runtrack.app.domain.model.UserSettings
-import com.runtrack.app.feature.map.MapAvailability
 import kotlinx.coroutines.launch
 
 private const val GPX_MIME_TYPE = "application/gpx+xml"
@@ -173,7 +172,6 @@ fun SettingsScreen(
             weightError = weightError,
             gpsIntervalSeconds = uiState.settings.gpsIntervalSeconds,
             isIgnoringBatteryOptimizations = isIgnoringBattery,
-            isMapsApiKeyConfigured = MapAvailability.isApiKeyConfigured(),
             backupBusyAction = backupState.busyAction,
             onNameChange = { nameInput = it },
             onWeightChange = { weightInput = it; weightError = false },

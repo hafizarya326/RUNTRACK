@@ -6,16 +6,13 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
-// Baca MAPS_API_KEY hanya dari local.properties (tidak pernah dihardcode / masuk Git, ATURAN.md 11.2)
+// Baca konfigurasi lokal opsional (signing release keystore) dari local.properties (tidak masuk Git)
 val localProperties = Properties().apply {
     val file = rootProject.file("local.properties")
     if (file.exists()) {
         file.inputStream().use { load(it) }
     }
 }
-val rawMapsApiKey: String = localProperties.getProperty("MAPS_API_KEY", "").trim()
-val hasMapsApiKey: Boolean = rawMapsApiKey.isNotEmpty() &&
-    !rawMapsApiKey.equals("YOUR_MAPS_API_KEY", ignoreCase = true)
 
 val releaseStoreFilePath: String = localProperties.getProperty("RELEASE_STORE_FILE", "").trim()
 val releaseStorePassword: String = localProperties.getProperty("RELEASE_STORE_PASSWORD", "").trim()
@@ -42,9 +39,6 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "1.0.0"
-
-        manifestPlaceholders["MAPS_API_KEY"] = rawMapsApiKey
-        buildConfigField("boolean", "HAS_MAPS_API_KEY", hasMapsApiKey.toString())
 
         vectorDrawables {
             useSupportLibrary = true
@@ -106,8 +100,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.play.services.location)
-    implementation(libs.play.services.maps)
-    implementation(libs.maps.compose)
+    implementation(libs.osmdroid.android)
 
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)

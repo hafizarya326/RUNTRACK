@@ -715,7 +715,6 @@ fun SettingsSectionsContent(
     weightError: Boolean,
     gpsIntervalSeconds: Int,
     isIgnoringBatteryOptimizations: Boolean,
-    isMapsApiKeyConfigured: Boolean,
     backupBusyAction: BackupBusyAction,
     onNameChange: (String) -> Unit,
     onWeightChange: (String) -> Unit,
@@ -772,10 +771,7 @@ fun SettingsSectionsContent(
         SettingsSectionHeader(title = stringResource(id = R.string.settings_section_maps))
         SettingsInfoCard(
             title = stringResource(id = R.string.settings_maps_title),
-            accentLabel = stringResource(
-                id = if (isMapsApiKeyConfigured) R.string.settings_maps_status_ready
-                else R.string.settings_maps_status_missing
-            ),
+            accentLabel = stringResource(id = R.string.settings_maps_status_ready),
             body = stringResource(id = R.string.settings_maps_desc)
         )
 

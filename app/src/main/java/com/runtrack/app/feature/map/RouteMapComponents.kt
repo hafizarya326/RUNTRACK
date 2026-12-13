@@ -1,8 +1,12 @@
 package com.runtrack.app.feature.map
 
+import android.annotation.SuppressLint
+import android.graphics.Paint
+import android.view.MotionEvent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,14 +15,22 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -27,39 +39,42 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.google.android.gms.maps.CameraUpdateFactory
-import com.google.android.gms.maps.model.BitmapDescriptorFactory
-import com.google.android.gms.maps.model.CameraPosition
-import com.google.android.gms.maps.model.LatLng
-import com.google.android.gms.maps.model.LatLngBounds
-import com.google.maps.android.compose.GoogleMap
-import com.google.maps.android.compose.MapProperties
-import com.google.maps.android.compose.MapUiSettings
-import com.google.maps.android.compose.Marker
-import com.google.maps.android.compose.MarkerState
-import com.google.maps.android.compose.Polyline
-import com.google.maps.android.compose.rememberCameraPositionState
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.runtrack.app.R
 import com.runtrack.app.core.theme.RunTrackTheme
 import com.runtrack.app.core.util.PolylineSimplifier
 import com.runtrack.app.domain.model.RunRouteSummary
 import com.runtrack.app.domain.model.TrackPoint
+import org.osmdroid.tileprovider.tilesource.TileSourceFactory
+import org.osmdroid.util.BoundingBox
+import org.osmdroid.util.GeoPoint as OsmGeoPoint
+import org.osmdroid.views.CustomZoomButtonsController
+import org.osmdroid.views.MapView
+import org.osmdroid.views.overlay.Marker
+import org.osmdroid.views.overlay.Polyline
 
-private const val LIVE_CAMERA_ZOOM = 16.5f
-private const val SINGLE_POINT_ZOOM = 16f
-private const val DEFAULT_FALLBACK_ZOOM = 12f
-private const val BOUNDS_PADDING_PX = 80
+private const val LIVE_CAMERA_ZOOM = 16.5
+private const val SINGLE_POINT_ZOOM = 16.0
+private const val DEFAULT_FALLBACK_ZOOM = 12.0
+private const val MIN_MAP_ZOOM = 4.0
+private const val MAX_MAP_ZOOM = 19.5
+private const val BOUNDS_PADDING_PX = 72
+private const val MIN_BOUNDS_SPAN_DEG = 0.0004
 private const val POLYLINE_WIDTH_PRIMARY = 11f
 private const val POLYLINE_WIDTH_SECONDARY = 6f
-private val DefaultIndonesiaCenter = LatLng(-6.2088, 106.8456)
+private val DefaultIndonesiaCenter = OsmGeoPoint(-6.2088, 106.8456)
 
 /**
- * Peta rute lari untuk Activity Detail & Run Summary (terisolasi penuh di feature/map).
- * Menggambar polyline terpisah per segmentIndex dan otomatis fallback aman saat offline/tanpa API key.
+ * Peta rute lari OpenStreetMap untuk Activity Detail & Run Summary (terisolasi penuh di feature/map).
+ * Menggambar polyline terpisah per segmentIndex dan otomatis fallback aman saat offline.
  */
 @Composable
 fun RunRouteMap(
@@ -88,77 +103,51 @@ fun RunRouteMap(
         return
     }
 
-    val segments = remember(routePoints) {
-        MapAvailability.groupAndSimplifySegments(routePoints)
-    }
-    val allLatLngs = remember(segments) { segments.flatten() }
-    val darkStyle = remember(context) { MapAvailability.loadDarkMapStyle(context) }
-    val accentColor = MaterialTheme.colorScheme.primary
+    val segments = remember(routePoints) { MapAvailability.groupAndSimplifySegments(routePoints) }
+    val allPoints = remember(segments) { segments.flatten() }
+    val primaryArgb = MaterialTheme.colorScheme.primary.toArgb()
+    val successArgb = RunTrackTheme.extendedColors.success.toArgb()
+    val bgArgb = MaterialTheme.colorScheme.background.toArgb()
+    val onBgArgb = MaterialTheme.colorScheme.onBackground.toArgb()
     val startTitle = stringResource(id = R.string.map_marker_start)
     val finishTitle = stringResource(id = R.string.map_marker_finish)
 
-    val cameraPositionState = rememberCameraPositionState {
-        position = CameraPosition.fromLatLngZoom(
-            allLatLngs.firstOrNull() ?: DefaultIndonesiaCenter,
-            SINGLE_POINT_ZOOM
-        )
+    val startIcon = remember(context, successArgb, bgArgb) {
+        MapAvailability.createCircleMarkerDrawable(context, successArgb, bgArgb, radiusDp = 6.5f)
+    }
+    val finishIcon = remember(context, primaryArgb, onBgArgb) {
+        MapAvailability.createCircleMarkerDrawable(context, primaryArgb, onBgArgb, radiusDp = 6.5f)
     }
 
-    LaunchedEffect(allLatLngs) {
-        fitCameraToPoints(cameraPositionState, allLatLngs)
-    }
-
-    Card(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(height),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-    ) {
-        GoogleMap(
-            modifier = Modifier.fillMaxSize(),
-            cameraPositionState = cameraPositionState,
-            properties = MapProperties(mapStyleOptions = darkStyle),
-            uiSettings = MapUiSettings(
-                zoomControlsEnabled = false,
-                mapToolbarEnabled = false,
-                myLocationButtonEnabled = false,
-                compassEnabled = false
-            )
-        ) {
-            segments.forEach { segmentLatLngs ->
-                if (segmentLatLngs.size >= 2) {
-                    Polyline(
-                        points = segmentLatLngs,
-                        color = accentColor,
-                        width = POLYLINE_WIDTH_PRIMARY
-                    )
+    OsmMapCard(
+        height = height,
+        cornerRadius = 20.dp,
+        showZoomControls = false,
+        modifier = modifier,
+        onUpdate = { mapView ->
+            mapView.overlays.clear()
+            segments.forEach { seg ->
+                if (seg.size >= 2) {
+                    mapView.overlays.add(createRoutePolyline(seg, primaryArgb, POLYLINE_WIDTH_PRIMARY))
                 }
             }
-            allLatLngs.firstOrNull()?.let { start ->
-                Marker(
-                    state = MarkerState(position = start),
-                    title = startTitle,
-                    icon = BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_GREEN)
-                )
+            allPoints.firstOrNull()?.let { start ->
+                mapView.overlays.add(createPointMarker(mapView, start, startTitle, startIcon))
             }
-            if (allLatLngs.size >= 2) {
-                allLatLngs.lastOrNull()?.let { end ->
-                    Marker(
-                        state = MarkerState(position = end),
-                        title = finishTitle,
-                        icon = BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_ORANGE)
-                    )
+            if (allPoints.size >= 2) {
+                allPoints.lastOrNull()?.let { end ->
+                    mapView.overlays.add(createPointMarker(mapView, end, finishTitle, finishIcon))
                 }
             }
+            fitOsmCameraToPoints(mapView, allPoints)
+            mapView.invalidate()
         }
-    }
+    )
 }
 
 /**
- * Peta realtime untuk layar Live Running (RunScreen).
- * Kegagalan peta/internet tidak pernah memengaruhi TrackingService (ATURAN.md Bagian 14.1).
+ * Peta realtime OpenStreetMap untuk layar Live Running (RunScreen).
+ * Gratis tanpa API key; kegagalan internet tidak pernah memengaruhi TrackingService.
  */
 @Composable
 fun LiveRunMap(
@@ -191,97 +180,59 @@ fun LiveRunMap(
         return
     }
 
-    val segments = remember(routePoints) {
-        MapAvailability.groupAndSimplifySegments(routePoints)
-    }
-    val darkStyle = remember(context) { MapAvailability.loadDarkMapStyle(context) }
-    val accentColor = MaterialTheme.colorScheme.primary
-    val currentTitle = stringResource(id = R.string.map_marker_current)
+    val segments = remember(routePoints) { MapAvailability.groupAndSimplifySegments(routePoints) }
+    val latestOsmPoint = latestPoint?.let { OsmGeoPoint(it.latitude, it.longitude) }
+    val primaryArgb = MaterialTheme.colorScheme.primary.toArgb()
+    val successArgb = RunTrackTheme.extendedColors.success.toArgb()
+    val bgArgb = MaterialTheme.colorScheme.background.toArgb()
+    val onBgArgb = MaterialTheme.colorScheme.onBackground.toArgb()
     val startTitle = stringResource(id = R.string.map_marker_start)
+    val currentTitle = stringResource(id = R.string.map_marker_current)
 
-    val latestLatLng = latestPoint?.let { LatLng(it.latitude, it.longitude) }
-    val cameraPositionState = rememberCameraPositionState {
-        position = CameraPosition.fromLatLngZoom(
-            latestLatLng ?: DefaultIndonesiaCenter,
-            LIVE_CAMERA_ZOOM
-        )
+    val startIcon = remember(context, successArgb, bgArgb) {
+        MapAvailability.createCircleMarkerDrawable(context, successArgb, bgArgb, radiusDp = 6f)
     }
+    val currentIcon = remember(context, primaryArgb, onBgArgb) {
+        MapAvailability.createCircleMarkerDrawable(context, primaryArgb, onBgArgb, radiusDp = 7.5f)
+    }
+    var hasLockedLiveZoom by remember { mutableStateOf(false) }
 
-    LaunchedEffect(latestLatLng) {
-        if (latestLatLng != null) {
-            runCatching {
-                cameraPositionState.animate(
-                    CameraUpdateFactory.newLatLngZoom(latestLatLng, LIVE_CAMERA_ZOOM)
-                )
+    OsmMapCard(
+        height = height,
+        cornerRadius = 18.dp,
+        showZoomControls = false,
+        topEndBadge = stringResource(id = R.string.tracking_metric_segment_value, segmentIndex + 1),
+        modifier = modifier,
+        onUpdate = { mapView ->
+            mapView.overlays.clear()
+            segments.forEach { seg ->
+                if (seg.size >= 2) {
+                    mapView.overlays.add(createRoutePolyline(seg, primaryArgb, POLYLINE_WIDTH_PRIMARY))
+                }
             }
+            segments.firstOrNull()?.firstOrNull()?.let { start ->
+                mapView.overlays.add(createPointMarker(mapView, start, startTitle, startIcon))
+            }
+            if (latestOsmPoint != null) {
+                mapView.overlays.add(createPointMarker(mapView, latestOsmPoint, currentTitle, currentIcon))
+                if (!hasLockedLiveZoom) {
+                    hasLockedLiveZoom = true
+                    mapView.controller.setZoom(LIVE_CAMERA_ZOOM)
+                    mapView.controller.setCenter(latestOsmPoint)
+                } else {
+                    mapView.controller.animateTo(latestOsmPoint)
+                }
+            } else if (!hasLockedLiveZoom) {
+                mapView.controller.setZoom(DEFAULT_FALLBACK_ZOOM)
+                mapView.controller.setCenter(DefaultIndonesiaCenter)
+            }
+            mapView.invalidate()
         }
-    }
-
-    Card(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(height),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-    ) {
-        Box(modifier = Modifier.fillMaxSize()) {
-            GoogleMap(
-                modifier = Modifier.fillMaxSize(),
-                cameraPositionState = cameraPositionState,
-                properties = MapProperties(mapStyleOptions = darkStyle),
-                uiSettings = MapUiSettings(
-                    zoomControlsEnabled = false,
-                    mapToolbarEnabled = false,
-                    myLocationButtonEnabled = false,
-                    compassEnabled = false
-                )
-            ) {
-                segments.forEach { segmentLatLngs ->
-                    if (segmentLatLngs.size >= 2) {
-                        Polyline(
-                            points = segmentLatLngs,
-                            color = accentColor,
-                            width = POLYLINE_WIDTH_PRIMARY
-                        )
-                    }
-                }
-                segments.firstOrNull()?.firstOrNull()?.let { start ->
-                    Marker(
-                        state = MarkerState(position = start),
-                        title = startTitle,
-                        icon = BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_GREEN)
-                    )
-                }
-                if (latestLatLng != null) {
-                    Marker(
-                        state = MarkerState(position = latestLatLng),
-                        title = currentTitle,
-                        icon = BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_ORANGE)
-                    )
-                }
-            }
-
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(10.dp)
-                    .clip(RoundedCornerShape(50))
-                    .background(MaterialTheme.colorScheme.background)
-                    .padding(horizontal = 10.dp, vertical = 4.dp)
-            ) {
-                Text(
-                    text = stringResource(id = R.string.tracking_metric_segment_value, segmentIndex + 1),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
-        }
-    }
+    )
 }
 
 /**
- * Peta Explore pribadi (maks 50 rute terbaru, penanda awal & akhir, tap rute/penanda -> pilih/detail).
+ * Peta Explore pribadi OpenStreetMap (maks 50 rute terbaru, penanda awal & akhir, tap rute/penanda -> pilih/detail).
  */
 @Composable
 fun ExplorePersonalMap(
@@ -310,21 +261,30 @@ fun ExplorePersonalMap(
         return
     }
 
-    val darkStyle = remember(context) { MapAvailability.loadDarkMapStyle(context) }
-    val primaryColor = MaterialTheme.colorScheme.primary
-    val mutedRouteColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val primaryArgb = MaterialTheme.colorScheme.primary.toArgb()
+    val mutedArgb = MaterialTheme.colorScheme.onSurfaceVariant.toArgb()
+    val successArgb = RunTrackTheme.extendedColors.success.toArgb()
+    val bgArgb = MaterialTheme.colorScheme.background.toArgb()
+    val onBgArgb = MaterialTheme.colorScheme.onBackground.toArgb()
     val startTitle = stringResource(id = R.string.map_marker_start)
     val finishTitle = stringResource(id = R.string.map_marker_finish)
 
+    val startIcon = remember(context, successArgb, bgArgb) {
+        MapAvailability.createCircleMarkerDrawable(context, successArgb, bgArgb, radiusDp = 6f)
+    }
+    val finishIcon = remember(context, primaryArgb, onBgArgb) {
+        MapAvailability.createCircleMarkerDrawable(context, primaryArgb, onBgArgb, radiusDp = 6f)
+    }
+
     val simplifiedRoutes = remember(routes) {
         routes.map { route ->
-            val latLngSegments = route.segments.map { seg ->
+            val osmSegments = route.segments.map { seg ->
                 MapAvailability.simplifyTrackSegment(
                     seg,
                     PolylineSimplifier.EXPLORE_RENDER_TOLERANCE_METERS
                 )
             }.filter { it.isNotEmpty() }
-            route to latLngSegments
+            route to osmSegments
         }
     }
 
@@ -336,83 +296,289 @@ fun ExplorePersonalMap(
             simplifiedRoutes.flatMap { it.second.flatten() }
         }
     }
+    var lastFittedKey by remember { mutableStateOf<Pair<Long?, Int>?>(null) }
 
-    val cameraPositionState = rememberCameraPositionState {
-        position = CameraPosition.fromLatLngZoom(
-            targetPoints.firstOrNull() ?: DefaultIndonesiaCenter,
-            DEFAULT_FALLBACK_ZOOM
-        )
+    OsmMapCard(
+        height = height,
+        cornerRadius = 20.dp,
+        showZoomControls = true,
+        modifier = modifier,
+        onUpdate = { mapView ->
+            mapView.overlays.clear()
+
+            // Gambar rute yang tidak dipilih lebih dulu agar rute terpilih selalu tampil di atas
+            val orderedRoutes = simplifiedRoutes.sortedBy { (route, _) -> route.run.id == selectedRunId }
+            orderedRoutes.forEach { (route, osmSegments) ->
+                val isHighlighted = selectedRunId == null || route.run.id == selectedRunId
+                val lineColor = if (isHighlighted) primaryArgb else mutedArgb
+                val lineWidth = if (selectedRunId == route.run.id) POLYLINE_WIDTH_PRIMARY else POLYLINE_WIDTH_SECONDARY
+
+                osmSegments.forEach { segmentPoints ->
+                    if (segmentPoints.size >= 2) {
+                        val poly = createRoutePolyline(segmentPoints, lineColor, lineWidth).apply {
+                            setOnClickListener { _, _, _ ->
+                                onSelectRun(route.run.id)
+                                true
+                            }
+                        }
+                        mapView.overlays.add(poly)
+                    }
+                }
+
+                route.startPoint?.let { start ->
+                    val marker = createPointMarker(
+                        mapView = mapView,
+                        point = OsmGeoPoint(start.latitude, start.longitude),
+                        title = "${route.run.name} · $startTitle",
+                        icon = startIcon
+                    ).apply {
+                        setOnMarkerClickListener { _, _ ->
+                            onSelectRun(route.run.id)
+                            true
+                        }
+                    }
+                    mapView.overlays.add(marker)
+                }
+
+                route.endPoint?.let { end ->
+                    val sameAsStart = route.startPoint != null &&
+                        route.startPoint.latitude == end.latitude &&
+                        route.startPoint.longitude == end.longitude
+                    if (!sameAsStart) {
+                        val marker = createPointMarker(
+                            mapView = mapView,
+                            point = OsmGeoPoint(end.latitude, end.longitude),
+                            title = "${route.run.name} · $finishTitle",
+                            icon = finishIcon
+                        ).apply {
+                            setOnMarkerClickListener { _, _ ->
+                                onSelectRun(route.run.id)
+                                true
+                            }
+                        }
+                        mapView.overlays.add(marker)
+                    }
+                }
+            }
+
+            val fitKey = selectedRunId to targetPoints.size
+            if (lastFittedKey != fitKey) {
+                lastFittedKey = fitKey
+                fitOsmCameraToPoints(mapView, targetPoints)
+            }
+            mapView.invalidate()
+        }
+    )
+}
+
+@SuppressLint("ClickableViewAccessibility")
+@Composable
+private fun OsmMapCard(
+    height: Dp,
+    cornerRadius: Dp,
+    showZoomControls: Boolean,
+    onUpdate: (MapView) -> Unit,
+    modifier: Modifier = Modifier,
+    topEndBadge: String? = null
+) {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val surfaceArgb = MaterialTheme.colorScheme.surface.toArgb()
+    val outlineArgb = MaterialTheme.colorScheme.outline.toArgb()
+    var mapViewRef by remember { mutableStateOf<MapView?>(null) }
+
+    val mapView = remember(context) {
+        MapAvailability.ensureOsmInitialized(context)
+        MapView(context).apply {
+            setTileSource(TileSourceFactory.MAPNIK)
+            setMultiTouchControls(true)
+            isTilesScaledToDpi = true
+            minZoomLevel = MIN_MAP_ZOOM
+            maxZoomLevel = MAX_MAP_ZOOM
+            zoomController.setVisibility(CustomZoomButtonsController.Visibility.NEVER)
+            overlayManager.tilesOverlay.loadingBackgroundColor = surfaceArgb
+            overlayManager.tilesOverlay.loadingLineColor = outlineArgb
+            overlayManager.tilesOverlay.setColorFilter(MapAvailability.createDarkMapColorFilter())
+            controller.setZoom(DEFAULT_FALLBACK_ZOOM)
+            controller.setCenter(DefaultIndonesiaCenter)
+            setOnTouchListener { view, event ->
+                when (event.actionMasked) {
+                    MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE ->
+                        view.parent?.requestDisallowInterceptTouchEvent(true)
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL ->
+                        view.parent?.requestDisallowInterceptTouchEvent(false)
+                }
+                false
+            }
+        }
     }
 
-    LaunchedEffect(targetPoints) {
-        fitCameraToPoints(cameraPositionState, targetPoints)
+    DisposableEffect(lifecycleOwner, mapView) {
+        mapViewRef = mapView
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> mapView.onResume()
+                Lifecycle.Event.ON_PAUSE -> mapView.onPause()
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        mapView.onResume()
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            mapView.onPause()
+            mapView.onDetach()
+            mapViewRef = null
+        }
     }
 
     Card(
         modifier = modifier
             .fillMaxWidth()
             .height(height),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(cornerRadius),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
     ) {
-        GoogleMap(
-            modifier = Modifier.fillMaxSize(),
-            cameraPositionState = cameraPositionState,
-            properties = MapProperties(mapStyleOptions = darkStyle),
-            uiSettings = MapUiSettings(
-                zoomControlsEnabled = true,
-                mapToolbarEnabled = false,
-                myLocationButtonEnabled = false
+        Box(modifier = Modifier.fillMaxSize()) {
+            AndroidView(
+                factory = { mapView },
+                update = { view -> onUpdate(view) },
+                modifier = Modifier.fillMaxSize()
             )
-        ) {
-            simplifiedRoutes.forEach { (route, latLngSegments) ->
-                val isSelected = selectedRunId == null || route.run.id == selectedRunId
-                val lineColor = if (isSelected) primaryColor else mutedRouteColor
-                val lineWidth = if (selectedRunId == route.run.id) POLYLINE_WIDTH_PRIMARY else POLYLINE_WIDTH_SECONDARY
 
-                latLngSegments.forEach { segmentLatLngs ->
-                    if (segmentLatLngs.size >= 2) {
-                        Polyline(
-                            points = segmentLatLngs,
-                            color = lineColor,
-                            width = lineWidth,
-                            clickable = true,
-                            zIndex = if (selectedRunId == route.run.id) 2f else 1f,
-                            onClick = { onSelectRun(route.run.id) }
-                        )
-                    }
-                }
-
-                // Penanda lokasi awal & akhir tiap aktivitas (ATURAN.md Bagian 14.4)
-                route.startPoint?.let { start ->
-                    Marker(
-                        state = MarkerState(position = LatLng(start.latitude, start.longitude)),
-                        title = "${route.run.name} · $startTitle",
-                        icon = BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_GREEN),
-                        onClick = {
-                            onSelectRun(route.run.id)
-                            false
-                        }
+            if (topEndBadge != null) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(10.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(MaterialTheme.colorScheme.background)
+                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                ) {
+                    Text(
+                        text = topEndBadge,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary
                     )
                 }
-                route.endPoint?.let { end ->
-                    val sameAsStart = route.startPoint != null &&
-                        route.startPoint.latitude == end.latitude &&
-                        route.startPoint.longitude == end.longitude
-                    if (!sameAsStart) {
-                        Marker(
-                            state = MarkerState(position = LatLng(end.latitude, end.longitude)),
-                            title = "${route.run.name} · $finishTitle",
-                            icon = BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_ORANGE),
-                            onClick = {
-                                onSelectRun(route.run.id)
-                                false
-                            }
-                        )
-                    }
+            }
+
+            if (showZoomControls) {
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    MapZoomButton(
+                        icon = Icons.Rounded.Add,
+                        contentDescription = stringResource(id = R.string.map_zoom_in),
+                        onClick = { mapViewRef?.controller?.zoomIn() }
+                    )
+                    MapZoomButton(
+                        icon = Icons.Rounded.Remove,
+                        contentDescription = stringResource(id = R.string.map_zoom_out),
+                        onClick = { mapViewRef?.controller?.zoomOut() }
+                    )
                 }
             }
+
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(8.dp)
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(MaterialTheme.colorScheme.background.copy(alpha = 0.82f))
+                    .padding(horizontal = 7.dp, vertical = 3.dp)
+            ) {
+                Text(
+                    text = stringResource(id = R.string.map_osm_attribution),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun MapZoomButton(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .size(34.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .background(MaterialTheme.colorScheme.background.copy(alpha = 0.88f))
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            tint = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.size(18.dp)
+        )
+    }
+}
+
+private fun createRoutePolyline(
+    points: List<OsmGeoPoint>,
+    colorArgb: Int,
+    widthPx: Float
+): Polyline = Polyline().apply {
+    setPoints(points)
+    outlinePaint.color = colorArgb
+    outlinePaint.strokeWidth = widthPx
+    outlinePaint.strokeCap = Paint.Cap.ROUND
+    outlinePaint.strokeJoin = Paint.Join.ROUND
+    outlinePaint.isAntiAlias = true
+}
+
+private fun createPointMarker(
+    mapView: MapView,
+    point: OsmGeoPoint,
+    title: String,
+    icon: android.graphics.drawable.Drawable
+): Marker = Marker(mapView).apply {
+    position = point
+    this.title = title
+    this.icon = icon
+    setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
+}
+
+private fun fitOsmCameraToPoints(
+    mapView: MapView,
+    points: List<OsmGeoPoint>
+) {
+    if (points.isEmpty()) {
+        mapView.controller.setZoom(DEFAULT_FALLBACK_ZOOM)
+        mapView.controller.setCenter(DefaultIndonesiaCenter)
+        return
+    }
+    if (points.size == 1) {
+        mapView.controller.setZoom(SINGLE_POINT_ZOOM)
+        mapView.controller.setCenter(points.first())
+        return
+    }
+    val minLat = points.minOf { it.latitude }
+    val maxLat = points.maxOf { it.latitude }
+    val minLon = points.minOf { it.longitude }
+    val maxLon = points.maxOf { it.longitude }
+
+    if (maxLat - minLat < MIN_BOUNDS_SPAN_DEG && maxLon - minLon < MIN_BOUNDS_SPAN_DEG) {
+        mapView.controller.setZoom(SINGLE_POINT_ZOOM)
+        mapView.controller.setCenter(OsmGeoPoint((minLat + maxLat) / 2.0, (minLon + maxLon) / 2.0))
+        return
+    }
+
+    val box = BoundingBox(maxLat, maxLon, minLat, minLon)
+    mapView.post {
+        runCatching {
+            mapView.zoomToBoundingBox(box, false, BOUNDS_PADDING_PX)
         }
     }
 }
@@ -427,15 +593,11 @@ private fun OfflineRouteCanvasCard(
     trailingBadge: String? = null
 ) {
     val badgeRes = when (availability) {
-        MapAvailabilityState.OFFLINE -> R.string.map_unavailable_offline_badge
-        MapAvailabilityState.MISSING_API_KEY -> R.string.map_unavailable_apikey_badge
-        MapAvailabilityState.PLAY_SERVICES_UNAVAILABLE -> R.string.map_unavailable_gms_badge
+        MapAvailabilityState.OFFLINE,
         MapAvailabilityState.AVAILABLE -> R.string.map_unavailable_offline_badge
     }
     val descRes = when (availability) {
-        MapAvailabilityState.OFFLINE -> R.string.map_unavailable_offline_desc
-        MapAvailabilityState.MISSING_API_KEY -> R.string.map_unavailable_apikey_desc
-        MapAvailabilityState.PLAY_SERVICES_UNAVAILABLE -> R.string.map_unavailable_gms_desc
+        MapAvailabilityState.OFFLINE,
         MapAvailabilityState.AVAILABLE -> R.string.map_unavailable_offline_desc
     }
     val gridColor = MaterialTheme.colorScheme.outline
@@ -587,28 +749,5 @@ private fun EmptyRouteMapCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-    }
-}
-
-private suspend fun fitCameraToPoints(
-    cameraPositionState: com.google.maps.android.compose.CameraPositionState,
-    points: List<LatLng>
-) {
-    if (points.isEmpty()) return
-    if (points.size == 1) {
-        runCatching {
-            cameraPositionState.animate(
-                CameraUpdateFactory.newLatLngZoom(points.first(), SINGLE_POINT_ZOOM)
-            )
-        }
-        return
-    }
-    val boundsBuilder = LatLngBounds.builder()
-    points.forEach { boundsBuilder.include(it) }
-    val bounds = boundsBuilder.build()
-    runCatching {
-        cameraPositionState.animate(
-            CameraUpdateFactory.newLatLngBounds(bounds, BOUNDS_PADDING_PX)
-        )
     }
 }

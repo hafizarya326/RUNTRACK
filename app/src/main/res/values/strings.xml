@@ -267,11 +267,10 @@
     <string name="tracking_finished_summary_title">Sesi Pelacakan Selesai</string>
     <string name="tracking_interval_badge">Interval GPS: %1$d dtk</string>
 
-    <string name="settings_section_maps">Google Maps</string>
-    <string name="settings_maps_title">Status Google Maps SDK</string>
-    <string name="settings_maps_status_ready">API key terdeteksi di local.properties · Peta siap digunakan saat online.</string>
-    <string name="settings_maps_status_missing">API key MAPS_API_KEY belum diisi di local.properties. Peta online dinonaktifkan secara aman; pratinjau rute offline, tracking GPS, dan statistik tetap berjalan penuh.</string>
-    <string name="settings_maps_desc">Hanya menggunakan Maps SDK for Android (tanpa Places/Directions/Roads). Kegagalan peta atau ketiadaan internet tidak pernah mengganggu pelacakan lari.</string>
+    <string name="settings_section_maps">Peta OpenStreetMap</string>
+    <string name="settings_maps_title">Status Peta (OpenStreetMap)</string>
+    <string name="settings_maps_status_ready">Aktif otomatis · Gratis tanpa API key &amp; tanpa akun.</string>
+    <string name="settings_maps_desc">Menggunakan tile OpenStreetMap mode gelap dengan cache privat aplikasi. Saat offline / mode pesawat, pratinjau rute lokal tetap tampil dan tracking GPS berjalan penuh.</string>
 
     <string name="settings_section_backup">Data &amp; Cadangan Lokal</string>
     <string name="settings_export_gpx_title">Export GPX</string>
@@ -308,17 +307,16 @@
     <string name="settings_about_title">RUNTRACK — Personal Running Tracker</string>
     <string name="settings_about_desc">100% berjalan lokal di HP Anda. Tanpa akun, tanpa server, tanpa langganan, dan tanpa pelacakan pihak ketiga.</string>
 
-    <!-- Google Maps & Explore (Fase 6) -->
+    <!-- Peta OpenStreetMap & Explore (Fase 6, migrasi OSM atas keputusan user) -->
     <string name="map_unavailable_offline_badge">PETA TIDAK TERSEDIA · OFFLINE</string>
-    <string name="map_unavailable_apikey_badge">PETA TIDAK TERSEDIA · API KEY BELUM DIATUR</string>
-    <string name="map_unavailable_gms_badge">PETA TIDAK TERSEDIA · PLAY SERVICES</string>
     <string name="map_unavailable_offline_desc">Koneksi internet tidak tersedia. Pratinjau rute lokal tetap tampil dan tracking GPS berjalan normal.</string>
-    <string name="map_unavailable_apikey_desc">Tambahkan MAPS_API_KEY di local.properties untuk menampilkan tile Google Maps. Rute &amp; tracking offline tetap aktif penuh.</string>
-    <string name="map_unavailable_gms_desc">Google Play Services tidak tersedia di perangkat ini. Pratinjau rute offline tetap digunakan.</string>
     <string name="map_no_route_points">Belum ada koordinat rute GPS untuk aktivitas ini.</string>
     <string name="map_marker_start">Mulai</string>
     <string name="map_marker_finish">Selesai</string>
     <string name="map_marker_current">Posisi Saat Ini</string>
+    <string name="map_osm_attribution">© OpenStreetMap</string>
+    <string name="map_zoom_in">Perbesar peta</string>
+    <string name="map_zoom_out">Perkecil peta</string>
 
     <string name="explore_subtitle">Peta Rute Aktivitas Pribadi</string>
     <string name="explore_routes_count">%1$d rute</string>
