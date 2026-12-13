@@ -29,13 +29,14 @@ Aplikasi pelacak lari Android **offline-first** dan **privacy-first**. Seluruh d
    ```bash
    ./gradlew assembleDebug assembleRelease testDebugUnitTest
    ```
-3. (Opsional) Untuk menandatangani build release dengan keystore pribadi, tambahkan di `local.properties`:
+3. Untuk menandatangani build release dengan release keystore pribadi (`DISTRIBUSI_APK.md` Bagian 3.2), buat `keystore.properties` di root proyek (diabaikan oleh Git):
    ```properties
-   RELEASE_STORE_FILE=path/ke/release.jks
-   RELEASE_STORE_PASSWORD=...
-   RELEASE_KEY_ALIAS=...
-   RELEASE_KEY_PASSWORD=...
+   storeFile=runtrack-release.jks
+   storePassword=...
+   keyAlias=runtrack-release
+   keyPassword=...
    ```
+   > Build release **tidak pernah** jatuh ke debug key; `keystore.properties` dan `*.jks` wajib tetap di `.gitignore`.
 
 ## Struktur Proyek
 

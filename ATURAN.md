@@ -98,7 +98,7 @@ Urutan **tidak boleh dilompati**. Fase baru dimulai hanya setelah user menyataka
 | **5. Database** | Room (skema v1 final), simpan aktivitas & track points, pemulihan sesi, edit nama/catatan, hapus aktivitas | Tutup paksa app saat lari lalu buka lagi → sesi bisa dipulihkan; edit & hapus berfungsi; tidak ada data hilang |
 | **6. Google Maps** | Peta realtime, polyline rute (per segmen), rute riwayat, layar **Explore** | Rute tergambar live, di riwayat, dan di Explore; app tidak crash & tracking tidak terganggu jika peta/API key/internet bermasalah |
 | **7. Analytics** | Grafik pace, personal record, statistik mingguan/bulanan | Angka cocok dengan data di database |
-| **8. Finalization** | Export GPX, **Backup & Restore ZIP**, uji luar ruangan di beberapa HP vendor, build APK release | GPX valid terbuka di aplikasi lain; backup lalu restore di HP/instalasi bersih mengembalikan seluruh riwayat; APK terpasang & jalan |
+| **8. Finalization** | Export GPX, **Backup & Restore ZIP**, uji luar ruangan di beberapa HP vendor, build APK release bertanda tangan + persiapan registrasi (Bagian 17) | GPX valid terbuka di aplikasi lain; backup lalu restore di HP/instalasi bersih mengembalikan seluruh riwayat; APK terpasang & jalan |
 
 ### 5.1 Kriteria Aplikasi Dianggap Selesai 🔒
 
@@ -492,3 +492,15 @@ Nama default saat run dibuat 🟡: berdasarkan waktu mulai, mis. `Lari Pagi`, `L
 ```
 
 Perbarui `PROGRESS.md` di akhir setiap sesi (format ada di MASTER_PROMPT.md).
+
+---
+
+## 17. Rilis & Distribusi APK 🔒
+
+Detail lengkap: **`DISTRIBUSI_APK.md`**. Ringkasan aturan:
+
+1. Peringatan "developer tidak terverifikasi" dan Play Protect berasal dari sistem Android, **bukan bug aplikasi**. Solusinya **pendaftaran resmi** nama paket + key di Android Developer Console (akun Limited Distribution, gratis), **bukan trik kode**.
+2. APK yang dibagikan wajib: ditandatangani **release keystore** milik user, non-debuggable, R8 minify, izin minimal sesuai Bagian 8.1.
+3. `applicationId` (`com.runtrack.app`) dikunci setelah terdaftar. Keystore, password, dan API key **dilarang masuk Git**.
+4. Dilarang menyamarkan APK, memalsukan identitas, atau menghindari deteksi keamanan dalam bentuk apa pun.
+5. Agent tidak boleh menyatakan "bebas peringatan" sebelum user menguji APK release di HP nyata dan melaporkan hasilnya.

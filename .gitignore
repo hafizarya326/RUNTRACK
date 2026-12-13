@@ -26,7 +26,8 @@ app/build/
 # Local configuration file (sdk path, API keys, etc.)
 local.properties
 
-# Keystores & signing secrets
+# Keystores & signing secrets (DILARANG masuk Git — ATURAN.md Bagian 17 & DISTRIBUSI_APK.md)
+keystore.properties
 *.keystore
 *.jks
 *.p12

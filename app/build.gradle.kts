@@ -6,20 +6,24 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
-// Baca konfigurasi lokal opsional (signing release keystore) dari local.properties (tidak masuk Git)
-val localProperties = Properties().apply {
-    val file = rootProject.file("local.properties")
-    if (file.exists()) {
-        file.inputStream().use { load(it) }
+// Baca konfigurasi signing release dari keystore.properties di root proyek (wajib di .gitignore, DISTRIBUSI_APK.md 3.2)
+val keystorePropertiesFile = rootProject.file("keystore.properties")
+val keystoreProperties = Properties().apply {
+    if (keystorePropertiesFile.exists()) {
+        keystorePropertiesFile.inputStream().use { load(it) }
     }
 }
-
-val releaseStoreFilePath: String = localProperties.getProperty("RELEASE_STORE_FILE", "").trim()
-val releaseStorePassword: String = localProperties.getProperty("RELEASE_STORE_PASSWORD", "").trim()
-val releaseKeyAlias: String = localProperties.getProperty("RELEASE_KEY_ALIAS", "").trim()
-val releaseKeyPassword: String = localProperties.getProperty("RELEASE_KEY_PASSWORD", "").trim()
-val hasCustomReleaseSigning: Boolean = releaseStoreFilePath.isNotEmpty() &&
-    file(releaseStoreFilePath).exists() &&
+val releaseStoreFilePath: String = keystoreProperties.getProperty("storeFile", "").trim()
+val releaseStorePassword: String = keystoreProperties.getProperty("storePassword", "").trim()
+val releaseKeyAlias: String = keystoreProperties.getProperty("keyAlias", "").trim()
+val releaseKeyPassword: String = keystoreProperties.getProperty("keyPassword", "").trim()
+val resolvedReleaseStoreFile = if (releaseStoreFilePath.isNotEmpty()) {
+    rootProject.file(releaseStoreFilePath)
+} else {
+    null
+}
+val hasReleaseSigning: Boolean = resolvedReleaseStoreFile != null &&
+    resolvedReleaseStoreFile.exists() &&
     releaseStorePassword.isNotEmpty() &&
     releaseKeyAlias.isNotEmpty() &&
     releaseKeyPassword.isNotEmpty()
@@ -46,24 +50,27 @@ android {
     }
 
     signingConfigs {
-        if (hasCustomReleaseSigning) {
+        if (hasReleaseSigning) {
             create("release") {
-                storeFile = file(releaseStoreFilePath)
+                storeFile = resolvedReleaseStoreFile
                 storePassword = releaseStorePassword
                 keyAlias = releaseKeyAlias
                 keyPassword = releaseKeyPassword
+                enableV1Signing = true
+                enableV2Signing = true
+                enableV3Signing = true
             }
         }
     }
 
     buildTypes {
         release {
+            isDebuggable = false
             isMinifyEnabled = true
             isShrinkResources = true
-            signingConfig = if (hasCustomReleaseSigning) {
-                signingConfigs.getByName("release")
-            } else {
-                signingConfigs.getByName("debug")
+            // DILARANG memakai debug key untuk APK release yang dibagikan (DISTRIBUSI_APK.md Bagian 5.3)
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
             }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

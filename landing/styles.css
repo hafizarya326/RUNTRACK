@@ -720,6 +720,12 @@ button {
   color: var(--text-muted);
 }
 
+.install-notes {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
 .oem-note {
   background-color: var(--surface);
   border: 1px solid var(--border);
@@ -799,6 +805,7 @@ button {
   margin: 10px 0 0;
   font-size: 0.72rem;
   color: var(--text-subtle);
+  word-break: break-all;
 }
 
 .is-copied {
