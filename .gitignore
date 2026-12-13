@@ -1,6 +1,6 @@
 # Built application files
 *.apk
-!landing/downloads/RUNTRACK-v1.0.0.apk
+!landing/downloads/RUNTRACK-v*.apk
 *.aar
 *.ap_
 *.aab

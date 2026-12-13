@@ -13,7 +13,7 @@
 
 ## Checklist Fase 8 — Finalization & Distribusi APK (`ATURAN.md` Bagian 17)
 - [x] Export GPX per `<trkseg>`, Backup & Restore ZIP via SAF dengan rollback aman, peta OpenStreetMap mode gelap gratis tanpa API key
-- [x] Release keystore pribadi (`runtrack-release.jks` + `keystore.properties` di `.gitignore`), `isDebuggable = false`, `usesCleartextTraffic = false`, `release/RUNTRACK-v1.0.0.apk` (`2.47 MB`), `release/RELEASE_INFO.md`, halaman unduhan Vercel jujur & tersinkron
+- [x] Release keystore pribadi (`runtrack-release.jks` + `keystore.properties` di `.gitignore`), `isDebuggable = false`, `usesCleartextTraffic = false`, `release/RUNTRACK-v1.1.0.apk` (`2.47 MB`, `versionCode 2`, `versionName 1.1.0`), `release/RELEASE_INFO.md`, halaman unduhan Vercel jujur & tersinkron
 - [ ] Backup keystore di 2 tempat, daftar `com.runtrack.app` di Android Developer Console, & laporkan hasil uji fisik lengkap + merek/model/versi Android
 
 ## Fase selesai (disetujui user)
@@ -40,4 +40,4 @@
 - Tidak ada.
 
 ## Catatan sesi terakhir
-- 2026-12-13 (Fase 7B Share Card — Langkah 1 s.d. 5 selesai): Sinkronisasi `ATURAN.md` (`ATURAN V.3.md`, Bagian 18) & `PROMPT_SHARE_CARD.md`; bundel font OFL Barlow di `res/font/`; implementasi `DurationFormatter`, `RouteProjector`, helper koma Indonesia di `PaceFormatter`, `ShareCardRenderer` (1080×1920 & 1080×1080 PNG `ARGB_8888`, transparan/hitam/foto galeri, tanpa watermark/EXIF/Maps/jaringan), `MediaStore` API 29+ & fallback SAF API 26–28, `FileProvider` share sheet + pembersihan cache, Photo Picker + downsample, `ShareCardScreen`/`ShareCardViewModel`, dan tombol **Bagikan Gambar** di `SummaryScreen` & `ActivityDetailScreen`. `.\gradlew.bat assembleRelease testDebugUnitTest` lulus (**57/57 unit test lulus**, 0 warning Kotlin, `apksigner verify` lulus dengan release key RSA-4096, 0 izin baru, 0 pelanggaran `ATURAN.md`, skema Room v1 tetap utuh). Artefak rilis: `release/RUNTRACK-v1.0.0.apk` & `landing/downloads/RUNTRACK-v1.0.0.apk` (`2.47 MB`, SHA-256 `c8152abd44e8dc8c06dba54157015a860f94eb94231291736b990b4085ea8a7e`). Status: menunggu uji fisik di HP nyata.
+- 2026-12-13 (Rilis v1.1.0 + Fase 7B Share Card): Versi dinaikkan secara semantik ke **`v1.1.0` (`versionCode = 2`)** karena penambahan fitur Share Card PNG transparan tanpa watermark, peta OpenStreetMap mode gelap gratis tanpa API key, dan penandatanganan release keystore RSA-4096. `.\gradlew.bat assembleRelease testDebugUnitTest` lulus (**57/57 unit test lulus**, 0 warning, `apksigner verify` lulus, `debuggable=false`, `usesCleartextTraffic=false`, 0 izin berisiko, skema Room v1 tetap utuh). Artefak rilis: `release/RUNTRACK-v1.1.0.apk` & `landing/downloads/RUNTRACK-v1.1.0.apk` (`2.47 MB`, SHA-256 `b7b3be378008756626934c09d4a5fc6ad21cb90b05d4b0c0fa0d74e28f05897a`), dirapikan dan di-push ke GitHub + tag `v1.1.0`. Status: menunggu uji fisik & pendaftaran Android Developer Console oleh user.

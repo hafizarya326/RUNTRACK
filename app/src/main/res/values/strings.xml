@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">RUNTRACK</string>
     <string name="app_tagline">Pelacak Lari Pribadi Offline</string>
-    <string name="app_version_label">Versi 1.0.0</string>
+    <string name="app_version_label">Versi 1.1.0</string>
 
     <!-- Bottom Navigation (5 menu terkunci sesuai ATURAN.md) -->
     <string name="nav_home">Home</string>
