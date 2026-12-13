@@ -26,6 +26,8 @@ import com.runtrack.app.feature.map.RunMapScreen
 import com.runtrack.app.feature.profile.ProfileScreen
 import com.runtrack.app.feature.profile.ProfileViewModel
 import com.runtrack.app.feature.profile.SettingsScreen
+import com.runtrack.app.feature.share.ShareCardScreen
+import com.runtrack.app.feature.share.ShareCardViewModel
 import com.runtrack.app.feature.statistics.StatisticsScreen
 import com.runtrack.app.feature.statistics.StatisticsViewModel
 import com.runtrack.app.feature.summary.SummaryScreen
@@ -84,6 +86,12 @@ class MainActivity : ComponentActivity() {
                 val exploreViewModel: ExploreViewModel = viewModel(
                     factory = ExploreViewModel.factory(runRepository)
                 )
+                val shareCardViewModel: ShareCardViewModel = viewModel(
+                    factory = ShareCardViewModel.factory(
+                        runRepository = runRepository,
+                        renderer = appContainer.shareCardRenderer
+                    )
+                )
 
                 val recoverable by runViewModel.recoverableRun.collectAsStateWithLifecycle()
 
@@ -129,12 +137,13 @@ class MainActivity : ComponentActivity() {
                             onActivityClick = onOpenActivity
                         )
                     },
-                    activityDetailContent = { runId, onBack, onEdit ->
+                    activityDetailContent = { runId, onBack, onEdit, onShareCard ->
                         ActivityDetailScreen(
                             runId = runId,
                             viewModel = historyViewModel,
                             onBackClick = onBack,
-                            onEditClick = onEdit
+                            onEditClick = onEdit,
+                            onShareCardClick = onShareCard
                         )
                     },
                     editActivityContent = { runId, onBack, onDeleted ->
@@ -145,12 +154,20 @@ class MainActivity : ComponentActivity() {
                             onDeleted = onDeleted
                         )
                     },
-                    summaryContent = { runId, onDoneToHome ->
+                    summaryContent = { runId, onDoneToHome, onShareCard ->
                         SummaryScreen(
                             runId = runId,
                             viewModel = summaryViewModel,
                             onSavedToHome = onDoneToHome,
-                            onDeletedToHome = onDoneToHome
+                            onDeletedToHome = onDoneToHome,
+                            onShareCardClick = onShareCard
+                        )
+                    },
+                    shareCardContent = { runId, onBack ->
+                        ShareCardScreen(
+                            runId = runId,
+                            viewModel = shareCardViewModel,
+                            onBackClick = onBack
                         )
                     },
                     settingsContent = { onBack ->

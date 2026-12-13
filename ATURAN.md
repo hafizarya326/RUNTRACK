@@ -98,6 +98,7 @@ Urutan **tidak boleh dilompati**. Fase baru dimulai hanya setelah user menyataka
 | **5. Database** | Room (skema v1 final), simpan aktivitas & track points, pemulihan sesi, edit nama/catatan, hapus aktivitas | Tutup paksa app saat lari lalu buka lagi → sesi bisa dipulihkan; edit & hapus berfungsi; tidak ada data hilang |
 | **6. Google Maps** | Peta realtime, polyline rute (per segmen), rute riwayat, layar **Explore** | Rute tergambar live, di riwayat, dan di Explore; app tidak crash & tracking tidak terganggu jika peta/API key/internet bermasalah |
 | **7. Analytics** | Grafik pace, personal record, statistik mingguan/bulanan | Angka cocok dengan data di database |
+| **7B. Share Card** | Gambar statistik (jarak, pace, waktu, rute) transparan tanpa watermark, simpan ke galeri & bagikan (Bagian 18) | PNG transparan tersimpan & terbuka benar di aplikasi lain, tanpa internet, diuji di HP fisik |
 | **8. Finalization** | Export GPX, **Backup & Restore ZIP**, uji luar ruangan di beberapa HP vendor, build APK release bertanda tangan + persiapan registrasi (Bagian 17) | GPX valid terbuka di aplikasi lain; backup lalu restore di HP/instalasi bersih mengembalikan seluruh riwayat; APK terpasang & jalan |
 
 ### 5.1 Kriteria Aplikasi Dianggap Selesai 🔒
@@ -147,7 +148,7 @@ app/src/main/java/com/runtrack/app/
 │   ├── navigation/  (AppNavigation.kt, Screen.kt)
 │   ├── theme/       (Color.kt, Theme.kt, Typography.kt)
 │   ├── location/    (LocationClient.kt, LocationUtils.kt)
-│   └── util/        (PaceFormatter.kt, DistanceCalculator.kt)
+│   └── util/        (PaceFormatter.kt, DurationFormatter.kt, DistanceCalculator.kt, RouteProjector.kt)
 ├── data/
 │   ├── local/       (RunDatabase.kt, RunDao.kt, RunConverters.kt, SettingsDataStore.kt)
 │   ├── model/       (RunEntity.kt, TrackPointEntity.kt)
@@ -164,8 +165,9 @@ app/src/main/java/com/runtrack/app/
 │   ├── history/     (HistoryScreen.kt, HistoryViewModel.kt, ActivityDetailScreen.kt, EditActivityScreen.kt)
 │   ├── statistics/  (StatisticsScreen.kt, StatisticsViewModel.kt)
 │   ├── map/         (RunMapScreen.kt)
-│   └── profile/     (ProfileScreen.kt, SettingsScreen.kt)
-└── export/          (GpxExporter.kt, BackupManager.kt)
+│   ├── profile/     (ProfileScreen.kt, SettingsScreen.kt)
+│   └── share/       (ShareCardScreen.kt, ShareCardViewModel.kt)
+└── export/          (GpxExporter.kt, BackupManager.kt, ShareCardRenderer.kt)
 ```
 
 ### 6.1 Aturan Dependensi Antar Layer
@@ -471,6 +473,8 @@ Nama default saat run dibuat 🟡: berdasarkan waktu mulai, mis. `Lari Pagi`, `L
 16. ❌ Menambah tab ke-6, fitur sosial di Explore, atau jenis olahraga selain Running.
 17. ❌ Restore backup yang menimpa data tanpa konfirmasi + salinan pengaman.
 18. ❌ Membuat fitur inti bergantung pada internet.
+19. ❌ Menaruh watermark/logo/nama app pada Share Card, atau meniru logo/merek Strava.
+20. ❌ Share Card memakai jaringan, Google Maps API, atau izin storage.
 
 ---
 
@@ -504,3 +508,79 @@ Detail lengkap: **`DISTRIBUSI_APK.md`**. Ringkasan aturan:
 3. `applicationId` (`com.runtrack.app`) dikunci setelah terdaftar. Keystore, password, dan API key **dilarang masuk Git**.
 4. Dilarang menyamarkan APK, memalsukan identitas, atau menghindari deteksi keamanan dalam bentuk apa pun.
 5. Agent tidak boleh menyatakan "bebas peringatan" sebelum user menguji APK release di HP nyata dan melaporkan hasilnya.
+
+---
+
+## 18. Share Card (Gambar Statistik) 🔒
+
+Fitur baru, disetujui user. Terinspirasi kartu statistik Strava, tetapi **tanpa watermark** dan dibuat sendiri.
+
+### 18.1 Tujuan
+Setelah lari, user bisa menyimpan **gambar statistik** (jarak, pace, waktu, bentuk rute) sebagai **PNG transparan** untuk ditempel di foto pemandangan atau story, tanpa watermark.
+
+### 18.2 Akses
+- Tombol **"Bagikan Gambar"** di **Run Summary** dan **Activity Detail** → layar `ShareCardScreen` (preview, opsi, Simpan, Bagikan).
+- **Bukan tab baru.** Tab bawah tetap 5.
+
+### 18.3 Isi kartu
+| Elemen | Default | Catatan |
+|---|---|---|
+| Jarak | ON | contoh `2,08 km` |
+| Pace (rata-rata) | ON | contoh `8:34 /km` |
+| Waktu (durasi aktif) | ON | contoh `17m 51d`; ≥ 1 jam: `1j 05m 12d` |
+| Rute (outline) | ON | digambar dari `track_points` |
+| Tanggal | OFF | opsional |
+| Nama aktivitas | OFF | opsional |
+| Kecepatan (km/jam) | OFF | opsional |
+| Kalori | OFF | hanya bisa dipilih jika `calories != null` |
+
+Tata letak: label kecil di atas angka besar, rata tengah, rute di bagian bawah. Format angka **lokal Indonesia** (koma desimal).
+
+### 18.4 Latar & warna
+- Latar: **Transparan (default)**, **Hitam solid**, atau **Foto dari galeri** (via Photo Picker, tanpa izin storage; 🟡 dikerjakan setelah mode transparan & hitam selesai).
+- Warna teks: **Putih (default)**, **Hitam**, atau **Aksen** (`#FF6B35`). Warna garis rute mengikuti pilihan (default: aksen).
+- Semua warna dari `Color.kt`, bukan hardcode.
+- Preview di layar memakai pola kotak-kotak (checkerboard) agar transparansi terlihat.
+
+### 18.5 Ukuran & format
+- **1080×1920 (9:16)** default. **1080×1080 (1:1)** sebagai opsi.
+- Format **PNG ARGB_8888** (mendukung alpha). Ukuran piksel **tetap**, tidak bergantung density layar.
+
+### 18.6 Tanpa watermark & privasi 🔒
+- **Tidak ada** watermark, logo, atau nama aplikasi di gambar, dan **tidak ada opsi** untuk menambahkannya.
+- Tidak meniru logo atau merek Strava.
+- Gambar **tidak berisi peta, koordinat, maupun metadata lokasi/EXIF**. Hanya bentuk rute.
+
+### 18.7 Rendering (offline penuh)
+- **Tanpa jaringan, tanpa Google Maps.** Rute digambar sendiri dari `track_points`.
+- `ShareCardRenderer` (di `export/`) menggambar ke `Bitmap` offscreen lewat `Canvas`. Preview memakai renderer yang sama (apa yang terlihat = apa yang disimpan).
+- `RouteProjector` (di `core/util`, **fungsi murni**, ada unit test):
+  - proyeksi equirectangular dengan koreksi `cos(lat)`;
+  - muat ke kotak dengan padding, **rasio aspek terjaga**;
+  - **tiap `segmentIndex` digambar terpisah** (tidak ada garis menyeberangi pause);
+  - sederhanakan titik (Douglas-Peucker) **hanya saat menggambar**, tidak mengubah data tersimpan;
+  - tangani bounding box nol (rute lurus / satu titik) dengan ukuran minimum.
+- Garis: round cap & round join, tebal proporsional lebar kanvas.
+- Render di `Dispatchers.Default`. Bitmap dilepas setelah disimpan/dibagikan. Tangkap `OutOfMemoryError`.
+- Font: **bundel di `res/font`**, berlisensi terbuka (OFL/Apache), tebal & lebar, **tidak diunduh saat runtime**. Gunakan angka tabular bila tersedia.
+- Formatter: `DurationFormatter` baru (`17m 51d`, `1j 05m 12d`), unit test wajib.
+
+### 18.8 Simpan & Bagikan
+- **Simpan ke galeri:** `MediaStore` ke `Pictures/RUNTRACK` pada Android 10+ (tanpa izin). Android 8–9 (minSdk 26): fallback **Storage Access Framework** (`CreateDocument`). **Dilarang** menambah `WRITE_EXTERNAL_STORAGE`.
+- **Bagikan:** `ACTION_SEND` + `FileProvider` (file sementara di cache, `image/png`), pakai share sheet sistem. Hapus file cache setelahnya.
+- Nama file: `runtrack_<yyyyMMdd>_<runId>.png`.
+- Tidak ada upload langsung ke layanan mana pun.
+
+### 18.9 Kasus tepi
+Kurang dari 2 titik valid → toggle Rute dinonaktifkan. Jarak 0. Durasi ≥ 10 jam. Nama aktivitas panjang (ellipsize). Rute sangat panjang (puluhan ribu titik). Disk penuh / gagal simpan → pesan jelas, tanpa crash. Foto latar sangat besar → downsample saat dimuat.
+
+### 18.10 Batasan
+Fitur ini **tidak boleh**: mengubah database/skema, menambah izin, memakai internet atau Maps API, menambah tab, atau menambah library baru tanpa izin.
+
+### 18.11 Definition of Done (Fase 7B)
+- [ ] PNG transparan tersimpan ke galeri, tanpa internet (uji mode pesawat).
+- [ ] Transparansi benar saat ditempel di foto/story (uji di aplikasi lain).
+- [ ] Angka & format identik dengan Run Summary.
+- [ ] Rute dengan pause tidak punya garis penghubung palsu.
+- [ ] Unit test `RouteProjector` & `DurationFormatter` lulus.
+- [ ] Diuji di HP fisik, termasuk run kosong/sangat pendek dan sangat panjang.

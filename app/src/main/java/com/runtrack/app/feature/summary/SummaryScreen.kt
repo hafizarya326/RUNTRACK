@@ -50,6 +50,7 @@ import com.runtrack.app.feature.history.DetailHeroDistanceCard
 import com.runtrack.app.feature.history.DetailMetricTile
 import com.runtrack.app.feature.history.DetailStatsGridRow
 import com.runtrack.app.feature.history.EditCountedTextField
+import com.runtrack.app.feature.history.ShareCardEntryButton
 import com.runtrack.app.feature.map.RunRouteMap
 import com.runtrack.app.feature.statistics.PaceChartCard
 
@@ -60,6 +61,7 @@ fun SummaryScreen(
     viewModel: SummaryViewModel,
     onSavedToHome: () -> Unit,
     onDeletedToHome: () -> Unit,
+    onShareCardClick: (Long) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val runFlow = remember(runId) { viewModel.observeRun(runId) }
@@ -192,6 +194,8 @@ fun SummaryScreen(
                 singleLine = false,
                 onValueChange = { notesInput = it }
             )
+
+            ShareCardEntryButton(onClick = { onShareCardClick(runId) })
 
             Button(
                 onClick = { viewModel.saveAndClose(runId, nameInput, notesInput, onSavedToHome) },

@@ -67,11 +67,13 @@ sealed class Screen(
         const val ROUTE_ACTIVITY_DETAIL = "activity_detail/{$ARG_RUN_ID}"
         const val ROUTE_EDIT_ACTIVITY = "edit_activity/{$ARG_RUN_ID}"
         const val ROUTE_SUMMARY = "summary/{$ARG_RUN_ID}"
+        const val ROUTE_SHARE_CARD = "share_card/{$ARG_RUN_ID}"
         const val ROUTE_SETTINGS = "settings"
 
         fun activityDetailRoute(runId: Long): String = "activity_detail/$runId"
         fun editActivityRoute(runId: Long): String = "edit_activity/$runId"
         fun summaryRoute(runId: Long): String = "summary/$runId"
+        fun shareCardRoute(runId: Long): String = "share_card/$runId"
 
         val bottomNavItems: List<Screen> = listOf(Home, Explore, Run, Stats, Profile)
         val topLevelRoutes: Set<String> = bottomNavItems.map { it.route }.toSet()

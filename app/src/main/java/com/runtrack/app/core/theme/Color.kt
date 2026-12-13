@@ -16,3 +16,8 @@ val RunTrackSuccess = Color(0xFF38C98A)
 val RunTrackSuccessSubtle = Color(0x2638C98A)
 val RunTrackError = Color(0xFFE5534B)
 val RunTrackOnError = Color(0xFFFFFFFF)
+
+// Share Card tokens (ATURAN.md Bagian 18.4: semua warna melalui Color.kt)
+val RunTrackPureBlack = Color(0xFF000000)
+val RunTrackCheckerDark = Color(0xFF1A1D24)
+val RunTrackCheckerLight = Color(0xFF2B2F38)

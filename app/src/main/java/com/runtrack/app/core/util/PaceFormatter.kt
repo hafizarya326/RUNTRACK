@@ -9,6 +9,7 @@ object PaceFormatter {
     private const val METERS_PER_KM = 1000.0
     private const val SECONDS_PER_MINUTE = 60L
     private const val SECONDS_PER_HOUR = 3600L
+    private val LOCALE_ID: Locale = Locale.forLanguageTag("id-ID")
 
     fun formatPace(secondsPerKm: Double?): String {
         if (secondsPerKm == null || !secondsPerKm.isFinite() || secondsPerKm <= 0.0) {
@@ -77,5 +78,23 @@ object PaceFormatter {
             return PLACEHOLDER_DASH
         }
         return "$calories"
+    }
+
+    /** Format jarak lokal Indonesia untuk Share Card: mis. "2,08 km" (ATURAN.md Bagian 18.3). */
+    fun formatDistanceKmIndonesian(distanceMeters: Double): String {
+        val safeKm = if (!distanceMeters.isFinite() || distanceMeters <= 0.0) {
+            0.0
+        } else {
+            distanceMeters / METERS_PER_KM
+        }
+        return "${String.format(LOCALE_ID, "%.2f", safeKm)} km"
+    }
+
+    /** Format kecepatan lokal Indonesia untuk Share Card: mis. "10,5 km/jam". */
+    fun formatSpeedKmhIndonesian(speedKmh: Double): String {
+        if (!speedKmh.isFinite() || speedKmh <= 0.0) {
+            return PLACEHOLDER_DASH
+        }
+        return "${String.format(LOCALE_ID, "%.1f", speedKmh)} km/jam"
     }
 }

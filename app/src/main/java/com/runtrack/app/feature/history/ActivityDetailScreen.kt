@@ -51,6 +51,7 @@ fun ActivityDetailScreen(
     viewModel: HistoryViewModel,
     onBackClick: () -> Unit,
     onEditClick: (Long) -> Unit,
+    onShareCardClick: (Long) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -208,6 +209,8 @@ fun ActivityDetailScreen(
                 averagePaceSecondsPerKm = currentRun.averagePace.takeIf { it > 0.0 },
                 bestPaceSecondsPerKm = currentRun.bestPace
             )
+
+            ShareCardEntryButton(onClick = { onShareCardClick(runId) })
 
             DetailExportGpxButton(
                 isExporting = isExportingGpx,

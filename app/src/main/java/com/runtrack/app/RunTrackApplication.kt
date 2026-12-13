@@ -14,6 +14,7 @@ import com.runtrack.app.domain.usecase.CalculateSpeed
 import com.runtrack.app.domain.usecase.SaveRun
 import com.runtrack.app.export.BackupManager
 import com.runtrack.app.export.GpxExporter
+import com.runtrack.app.export.ShareCardRenderer
 import com.runtrack.app.service.TrackingStateHolder
 
 /**
@@ -51,6 +52,7 @@ class AppContainer(
     val locationClient: LocationClient by lazy { FusedLocationClient(applicationContext) }
     val trackingStateHolder: TrackingStateHolder by lazy { TrackingStateHolder() }
     val gpxExporter: GpxExporter by lazy { GpxExporter() }
+    val shareCardRenderer: ShareCardRenderer by lazy { ShareCardRenderer() }
     val backupManager: BackupManager by lazy {
         BackupManager(
             context = applicationContext,

@@ -61,9 +61,10 @@ fun AppNavigation(
     statsContent: @Composable (onOpenHistory: () -> Unit, onOpenActivity: (Long) -> Unit) -> Unit,
     profileContent: @Composable (onOpenSettings: () -> Unit) -> Unit,
     historyContent: @Composable (onBack: () -> Unit, onOpenActivity: (Long) -> Unit) -> Unit,
-    activityDetailContent: @Composable (runId: Long, onBack: () -> Unit, onEdit: (Long) -> Unit) -> Unit,
+    activityDetailContent: @Composable (runId: Long, onBack: () -> Unit, onEdit: (Long) -> Unit, onShareCard: (Long) -> Unit) -> Unit,
     editActivityContent: @Composable (runId: Long, onBack: () -> Unit, onDeleted: () -> Unit) -> Unit,
-    summaryContent: @Composable (runId: Long, onDoneToHome: () -> Unit) -> Unit,
+    summaryContent: @Composable (runId: Long, onDoneToHome: () -> Unit, onShareCard: (Long) -> Unit) -> Unit,
+    shareCardContent: @Composable (runId: Long, onBack: () -> Unit) -> Unit,
     settingsContent: @Composable (onBack: () -> Unit) -> Unit,
     modifier: Modifier = Modifier,
     navController: NavHostController = rememberNavController()
@@ -158,7 +159,8 @@ fun AppNavigation(
                 activityDetailContent(
                     runId,
                     { navController.popBackStack() },
-                    { id -> navController.navigate(Screen.editActivityRoute(id)) }
+                    { id -> navController.navigate(Screen.editActivityRoute(id)) },
+                    { id -> navController.navigate(Screen.shareCardRoute(id)) }
                 )
             }
             composable(
@@ -182,7 +184,20 @@ fun AppNavigation(
                 arguments = listOf(navArgument(Screen.ARG_RUN_ID) { type = NavType.LongType })
             ) { entry ->
                 val runId = entry.arguments?.getLong(Screen.ARG_RUN_ID) ?: -1L
-                summaryContent(runId, navigateHomeClearingStack)
+                summaryContent(
+                    runId,
+                    navigateHomeClearingStack,
+                    { id -> navController.navigate(Screen.shareCardRoute(id)) }
+                )
+            }
+            composable(
+                route = Screen.ROUTE_SHARE_CARD,
+                arguments = listOf(navArgument(Screen.ARG_RUN_ID) { type = NavType.LongType })
+            ) { entry ->
+                val runId = entry.arguments?.getLong(Screen.ARG_RUN_ID) ?: -1L
+                shareCardContent(runId) {
+                    navController.popBackStack()
+                }
             }
             composable(Screen.ROUTE_SETTINGS) {
                 settingsContent {
