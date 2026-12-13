@@ -1,0 +1,335 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">RUNTRACK</string>
+    <string name="app_tagline">Pelacak Lari Pribadi Offline</string>
+    <string name="app_version_label">Versi 1.0.0</string>
+
+    <!-- Bottom Navigation (5 menu terkunci sesuai ATURAN.md) -->
+    <string name="nav_home">Home</string>
+    <string name="nav_explore">Explore</string>
+    <string name="nav_run">Run</string>
+    <string name="nav_stats">Stats</string>
+    <string name="nav_profile">Profile</string>
+    <string name="cd_back">Kembali</string>
+    <string name="cd_edit">Edit</string>
+    <string name="cd_settings">Pengaturan</string>
+
+    <!-- Umum -->
+    <string name="sport_running">LARI</string>
+    <string name="unit_km">km</string>
+    <string name="unit_kmh">km/jam</string>
+    <string name="unit_kcal">kkal</string>
+    <string name="unit_kg">kg</string>
+    <string name="unit_sec">dtk</string>
+    <string name="badge_offline">OFFLINE LOKAL</string>
+    <string name="badge_local_db">TERSIMPAN LOKAL</string>
+    <string name="dash_placeholder">--</string>
+    <string name="action_save">Simpan</string>
+    <string name="action_cancel">Batal</string>
+    <string name="action_delete">Hapus</string>
+    <string name="action_see_all">Lihat semua</string>
+
+    <!-- Greeting -->
+    <string name="greeting_morning">Selamat Pagi</string>
+    <string name="greeting_afternoon">Selamat Siang</string>
+    <string name="greeting_evening">Selamat Sore</string>
+    <string name="greeting_night">Selamat Malam</string>
+    <string name="default_runner_name">Pelari</string>
+
+    <!-- Hari singkat (Sen-Min) -->
+    <string name="day_mon">Sen</string>
+    <string name="day_tue">Sel</string>
+    <string name="day_wed">Rab</string>
+    <string name="day_thu">Kam</string>
+    <string name="day_fri">Jum</string>
+    <string name="day_sat">Sab</string>
+    <string name="day_sun">Min</string>
+
+    <!-- Bulan singkat (Jan-Des) -->
+    <string name="month_jan">Jan</string>
+    <string name="month_feb">Feb</string>
+    <string name="month_mar">Mar</string>
+    <string name="month_apr">Apr</string>
+    <string name="month_may">Mei</string>
+    <string name="month_jun">Jun</string>
+    <string name="month_jul">Jul</string>
+    <string name="month_aug">Agu</string>
+    <string name="month_sep">Sep</string>
+    <string name="month_oct">Okt</string>
+    <string name="month_nov">Nov</string>
+    <string name="month_dec">Des</string>
+
+    <!-- Analytics & Pace Chart (Fase 7) -->
+    <string name="stats_chart_tab_weekly">Mingguan</string>
+    <string name="stats_chart_tab_monthly">6 Bulan</string>
+    <string name="stats_monthly_chart_title">Tren Jarak 6 Bulan Terakhir</string>
+    <string name="stats_period_summary_format">%1$d lari · Pace rata-rata %2$s</string>
+    <string name="pace_chart_title">Grafik Pace &amp; Split</string>
+    <string name="pace_chart_subtitle">Lebih tinggi = lebih cepat · Tercepat ditandai hijau</string>
+    <string name="pace_chart_empty">Minimal 100 m rute GPS valid diperlukan untuk menampilkan grafik pace.</string>
+    <string name="pace_chart_avg_legend">Rata-rata %1$s</string>
+    <string name="pace_chart_best_legend">Tercepat %1$s</string>
+    <string name="pace_split_km_label">KM %1$d</string>
+    <string name="pace_split_partial_label">%1$s km</string>
+
+    <!-- Home Dashboard -->
+    <string name="home_weekly_title">MINGGU INI</string>
+    <string name="home_weekly_runs_label">Aktivitas</string>
+    <string name="home_weekly_runs_value">%1$d lari</string>
+    <string name="home_avg_pace_label">Pace Rata-rata</string>
+    <string name="home_start_run">Mulai Lari</string>
+    <string name="home_recent_activities">Aktivitas Terakhir</string>
+    <string name="home_empty_activities_title">Belum ada aktivitas lari</string>
+    <string name="home_empty_activities_desc">Tekan tombol Mulai Lari untuk mencatat sesi pertamamu.</string>
+
+    <!-- Metric Labels -->
+    <string name="metric_distance">Jarak</string>
+    <string name="metric_duration">Durasi</string>
+    <string name="metric_active_duration">Durasi Aktif</string>
+    <string name="metric_avg_pace">Avg Pace</string>
+    <string name="metric_best_pace">Best Pace</string>
+    <string name="metric_avg_speed">Avg Speed</string>
+    <string name="metric_elevation">Elevasi</string>
+    <string name="metric_calories_est">Kalori (Estimasi)</string>
+    <string name="metric_estimate_note">Estimasi</string>
+
+    <!-- Activity History -->
+    <string name="history_title">Riwayat Aktivitas</string>
+    <string name="history_summary_format">%1$d aktivitas · %2$s km total</string>
+    <string name="history_empty_title">Riwayat masih kosong</string>
+    <string name="history_empty_desc">Semua sesi lari yang kamu selesaikan akan tersimpan offline di sini.</string>
+
+    <!-- Activity Detail -->
+    <string name="detail_title">Detail Aktivitas</string>
+    <string name="detail_not_found">Aktivitas tidak ditemukan.</string>
+    <string name="detail_notes_title">Catatan Pribadi</string>
+    <string name="detail_notes_empty">Belum ada catatan pribadi untuk sesi ini.</string>
+    <string name="detail_export_gpx">Export ke GPX</string>
+    <string name="detail_calories_missing_hint">Berat badan belum diisi saat sesi selesai</string>
+
+    <!-- Edit Activity -->
+    <string name="edit_title">Edit Aktivitas</string>
+    <string name="edit_name_label">Nama Aktivitas</string>
+    <string name="edit_name_placeholder">Contoh: Lari Pagi</string>
+    <string name="edit_name_helper">Maks. 60 karakter. Kosongkan untuk memakai nama default waktu lari.</string>
+    <string name="edit_notes_label">Catatan Pribadi (Opsional)</string>
+    <string name="edit_notes_placeholder">Tulis kondisi cuaca, rute, atau perasaan saat lari…</string>
+    <string name="edit_notes_helper">Maks. 500 karakter.</string>
+    <string name="edit_locked_stats_title">Data Lari Terkunci</string>
+    <string name="edit_locked_stats_desc">Waktu, jarak, durasi, pace, speed, kalori, dan titik GPS mentah tidak dapat diubah.</string>
+    <string name="edit_delete_button">Hapus Aktivitas</string>
+    <string name="edit_delete_dialog_title">Hapus Aktivitas?</string>
+    <string name="edit_delete_dialog_body">Aktivitas \"%1$s\" beserta seluruh data rutenya akan dihapus permanen. Tindakan ini tidak bisa dibatalkan.</string>
+
+    <!-- Statistics -->
+    <string name="stats_title">Statistik</string>
+    <string name="stats_see_history">Riwayat</string>
+    <string name="stats_weekly">Minggu Ini</string>
+    <string name="stats_monthly">Bulan Ini</string>
+    <string name="stats_total_distance">Total Jarak</string>
+    <string name="stats_total_runs">Total Lari</string>
+    <string name="stats_avg_pace">Average Pace</string>
+    <string name="stats_longest_run">Lari Terjauh</string>
+    <string name="stats_weekly_chart_title">Distribusi Jarak Mingguan</string>
+    <string name="stats_weekly_chart_note">Dihitung langsung dari seluruh sesi tersimpan di database lokal.</string>
+    <string name="stats_pr_title">Personal Records</string>
+    <string name="stats_pr_empty">Selesaikan lebih banyak lari untuk membentuk rekor pribadi.</string>
+    <string name="pr_fastest_1k">1 km Tercepat</string>
+    <string name="pr_fastest_5k">5 km Tercepat</string>
+    <string name="pr_fastest_10k">10 km Tercepat</string>
+    <string name="pr_longest_run">Lari Terjauh</string>
+
+    <!-- Profile & Settings -->
+    <string name="profile_title">Profil</string>
+    <string name="profile_open_settings">Pengaturan</string>
+    <string name="profile_runner_subtitle">Pelari Pribadi · Tanpa Akun &amp; Cloud</string>
+    <string name="profile_weight_label">Berat Badan</string>
+    <string name="profile_weight_unset">Belum diisi</string>
+    <string name="profile_weight_value">%1$s kg</string>
+    <string name="profile_unit_label">Satuan Jarak</string>
+    <string name="profile_unit_km_only">Kilometer (km)</string>
+    <string name="profile_gps_interval_label">Interval GPS</string>
+    <string name="profile_gps_interval_value">Setiap %1$d detik</string>
+    <string name="profile_quick_menu_title">Pengaturan Cepat</string>
+    <string name="profile_menu_body_title">Profil &amp; Berat Badan</string>
+    <string name="profile_menu_body_desc">Ubah nama pengguna dan berat badan opsional (estimasi kalori)</string>
+    <string name="profile_menu_gps_title">GPS &amp; Hemat Baterai</string>
+    <string name="profile_menu_gps_desc">Interval lokasi dan panduan pengecualian baterai HP</string>
+    <string name="profile_menu_data_title">Export GPX &amp; Backup ZIP</string>
+    <string name="profile_menu_data_desc">Kelola ekspor rute dan pencadangan data lokal</string>
+
+    <string name="settings_title">Pengaturan</string>
+    <string name="settings_phase5_notice">Semua pengaturan tersimpan permanen di perangkat lewat DataStore lokal (100% offline).</string>
+    <string name="settings_section_user">Profil Pengguna</string>
+    <string name="settings_name_label">Nama Pengguna</string>
+    <string name="settings_name_placeholder">Masukkan nama panggilanmu</string>
+    <string name="settings_weight_label">Berat Badan (Opsional, 20–300 kg)</string>
+    <string name="settings_weight_placeholder">Kosongkan jika tidak ingin diisi</string>
+    <string name="settings_weight_helper">Dipakai hanya untuk estimasi kalori pada lari berikutnya. Tidak mengubah riwayat lama.</string>
+    <string name="settings_weight_error">Masukkan angka antara 20 sampai 300 kg, atau kosongkan.</string>
+    <string name="settings_weight_saved">Pengaturan profil diperbarui.</string>
+    <string name="settings_unit_title">Satuan</string>
+    <string name="settings_unit_desc">Kilometer (km) — terkunci sesuai spesifikasi RUNTRACK</string>
+
+    <string name="settings_section_gps">GPS &amp; Pelacakan</string>
+    <string name="settings_gps_interval_title">Interval Pembaruan Lokasi</string>
+    <string name="settings_gps_interval_desc">Default 1 detik untuk akurasi rute terbaik saat pelacakan GPS.</string>
+    <string name="settings_battery_title">Pengecualian Optimasi Baterai</string>
+    <string name="settings_battery_desc">Penting untuk HP Xiaomi (MIUI/HyperOS), Oppo, Vivo, dan Realme agar tracking tetap jalan saat layar mati. Atur RUNTRACK ke \"Tanpa batasan\" di pengaturan baterai HP.</string>
+    <string name="settings_battery_action">Buka Setelan Baterai</string>
+    <string name="settings_battery_status_exempt">Sudah dikecualikan (optimal untuk layar mati)</string>
+    <string name="settings_battery_status_restricted">Masih dibatasi baterai sistem — disarankan ubah ke Tanpa batasan</string>
+
+    <!-- Notifikasi Foreground Service (Fase 3) -->
+    <string name="notification_channel_name">Pelacakan Lari Aktif</string>
+    <string name="notification_channel_desc">Menampilkan status lari dan menjaga GPS tetap berjalan saat layar mati.</string>
+    <string name="notification_title_running">RUNTRACK · Sedang Berlari</string>
+    <string name="notification_title_paused">RUNTRACK · Dijeda</string>
+    <string name="notification_content_format">%1$s km · %2$s · %3$s</string>
+
+    <!-- Live Run & Permission Flow (Fase 3) -->
+    <string name="tracking_status_running">SEDANG BERLARI</string>
+    <string name="tracking_status_paused">DIJEDA</string>
+    <string name="tracking_status_ready">SIAP MELACAK</string>
+    <string name="tracking_status_finished">SESI SELESAI</string>
+
+    <string name="tracking_action_start">Mulai Lari</string>
+    <string name="tracking_action_pause">Jeda</string>
+    <string name="tracking_action_resume">Lanjutkan</string>
+    <string name="tracking_action_finish">Selesai</string>
+    <string name="tracking_action_discard">Buang</string>
+    <string name="tracking_action_new_session">Sesi Baru</string>
+
+    <string name="tracking_gps_strong">Sinyal GPS Kuat (±%1$d m)</string>
+    <string name="tracking_gps_fair">Sinyal GPS Siap (±%1$d m)</string>
+    <string name="tracking_gps_weak">Sinyal GPS Lemah (±%1$d m) · Tunggu di area terbuka</string>
+    <string name="tracking_gps_searching">Mencari sinyal GPS…</string>
+    <string name="tracking_gps_ready_hint">Sinyal GPS siap (≤ 20 m). Tracking tetap berjalan meski layar mati atau tanpa internet.</string>
+    <string name="tracking_gps_wait_hint">Disarankan menunggu akurasi GPS ≤ 20 m di ruang terbuka sebelum mulai.</string>
+
+    <string name="tracking_perm_title">Izin Lokasi Akurat Diperlukan</string>
+    <string name="tracking_perm_desc">RUNTRACK membutuhkan izin Lokasi Tepat (GPS) untuk mencatat rute dan posisi lari secara lokal di HP. Data tidak pernah dikirim ke server.</string>
+    <string name="tracking_perm_button">Izinkan Lokasi</string>
+
+    <string name="tracking_perm_approx_title">Lokasi Masih Perkiraan (Approximate)</string>
+    <string name="tracking_perm_approx_desc">Untuk melacak lari secara akurat, aktifkan opsi \"Gunakan lokasi tepat\" (Precise) pada izin lokasi RUNTRACK.</string>
+    <string name="tracking_perm_approx_button">Aktifkan Lokasi Tepat</string>
+
+    <string name="tracking_perm_denied_title">Izin Lokasi Ditolak Permanen</string>
+    <string name="tracking_perm_denied_desc">Buka Pengaturan Aplikasi → Izin → Lokasi, lalu pilih \"Izinkan hanya saat aplikasi digunakan\" dengan Lokasi Tepat aktif.</string>
+    <string name="tracking_perm_open_settings">Buka Pengaturan Aplikasi</string>
+
+    <string name="tracking_gps_off_title">GPS Perangkat Sedang Mati</string>
+    <string name="tracking_gps_off_desc">Aktifkan Layanan Lokasi (GPS) di HP Anda agar RUNTRACK dapat melacak lari (tetap bisa jalan dalam mode pesawat).</string>
+    <string name="tracking_gps_open_settings">Aktifkan GPS</string>
+
+    <string name="tracking_notif_denied_warning">Izin notifikasi ditolak: tracking GPS tetap berjalan, namun kontrol Jeda/Selesai di bilah notifikasi tidak tampil.</string>
+    <string name="tracking_notif_request_action">Izinkan</string>
+
+    <string name="tracking_live_coords_format">Lat %1$.5f · Lng %2$.5f</string>
+    <string name="tracking_live_coords_waiting">Menunggu koordinat GPS pertama…</string>
+    <string name="tracking_metric_points">Titik GPS</string>
+    <string name="tracking_metric_points_value">%1$d titik</string>
+    <string name="tracking_metric_accuracy">Akurasi GPS</string>
+    <string name="tracking_metric_accuracy_value">±%1$d m</string>
+    <string name="tracking_metric_segment">Segmen</string>
+    <string name="tracking_metric_segment_value">Segmen %1$d</string>
+    <string name="tracking_metric_gps_speed">Kecepatan GPS</string>
+    <string name="tracking_metric_altitude">Ketinggian</string>
+    <string name="tracking_metric_altitude_value">%1$d m</string>
+    <string name="tracking_metric_current_pace">Current Pace</string>
+    <string name="tracking_metric_speed">Kecepatan</string>
+    <string name="tracking_telemetry_footer">Titik GPS valid: %1$d · Difilter: %2$d · Akurasi: %3$s</string>
+    <string name="tracking_phase5_note">Sesi tersimpan otomatis ke database lokal. Service GPS sudah berhenti bersih.</string>
+
+    <string name="tracking_error_permission">Pelacakan dijeda: izin lokasi dicabut.</string>
+    <string name="tracking_error_gps_disabled">Pelacakan dijeda: GPS perangkat dimatikan.</string>
+    <string name="tracking_error_provider">Pelacakan dijeda: layanan lokasi bermasalah.</string>
+    <string name="tracking_error_foreground">Gagal memulai Foreground Service lokasi. Pastikan izin lokasi &amp; baterai tidak dibatasi.</string>
+    <string name="tracking_error_database">Gagal menyimpan ke database lokal. Periksa ruang penyimpanan HP Anda.</string>
+
+    <!-- Run Summary & Session Recovery (Fase 5) -->
+    <string name="summary_title">Ringkasan Lari</string>
+    <string name="summary_saved_badge">TERSIMPAN OFFLINE DI ROOM</string>
+    <string name="summary_save_button">Simpan Aktivitas</string>
+    <string name="summary_discard_button">Hapus Sesi Ini</string>
+
+    <string name="recovery_dialog_title">Sesi Lari Belum Selesai</string>
+    <string name="recovery_dialog_body">Ditemukan sesi \"%1$s\" (%2$s) yang terhenti saat pelacakan.\n\nJarak tercatat: %3$s km · Durasi: %4$s · %5$d titik GPS.\n\nPilih tindakan untuk memulihkan data Anda:</string>
+    <string name="recovery_action_resume">Lanjutkan</string>
+    <string name="recovery_action_finish">Selesaikan</string>
+    <string name="recovery_action_discard">Buang</string>
+
+    <string name="tracking_finish_dialog_title">Selesaikan Lari?</string>
+    <string name="tracking_finish_dialog_body">Sesi pelacakan GPS akan dihentikan dan layanan background ditutup.</string>
+    <string name="tracking_discard_dialog_title">Buang Sesi Lari?</string>
+    <string name="tracking_discard_dialog_body">Seluruh titik GPS sesi ini akan dibuang dan pelacakan dihentikan.</string>
+    <string name="tracking_finished_summary_title">Sesi Pelacakan Selesai</string>
+    <string name="tracking_interval_badge">Interval GPS: %1$d dtk</string>
+
+    <string name="settings_section_maps">Google Maps</string>
+    <string name="settings_maps_title">Status Google Maps SDK</string>
+    <string name="settings_maps_status_ready">API key terdeteksi di local.properties · Peta siap digunakan saat online.</string>
+    <string name="settings_maps_status_missing">API key MAPS_API_KEY belum diisi di local.properties. Peta online dinonaktifkan secara aman; pratinjau rute offline, tracking GPS, dan statistik tetap berjalan penuh.</string>
+    <string name="settings_maps_desc">Hanya menggunakan Maps SDK for Android (tanpa Places/Directions/Roads). Kegagalan peta atau ketiadaan internet tidak pernah mengganggu pelacakan lari.</string>
+
+    <string name="settings_section_backup">Data &amp; Cadangan Lokal</string>
+    <string name="settings_export_gpx_title">Export GPX</string>
+    <string name="settings_export_gpx_desc">Ekspor rute satu aktivitas ke file .gpx standar (setiap jeda menjadi segmen terpisah).</string>
+    <string name="settings_backup_zip_title">Backup &amp; Restore (ZIP)</string>
+    <string name="settings_backup_zip_desc">Cadangkan atau pulihkan seluruh riwayat lari, rute GPS, dan pengaturan lewat pemilih file sistem (tanpa izin storage luas).</string>
+
+    <!-- Export GPX & Backup/Restore ZIP (Fase 8) -->
+    <string name="gpx_export_exporting">Mengekspor file GPX…</string>
+    <string name="gpx_export_success">File GPX berhasil disimpan: %1$s</string>
+    <string name="gpx_export_no_points">Aktivitas ini belum memiliki titik GPS untuk diekspor ke GPX.</string>
+    <string name="gpx_export_error">Gagal mengekspor GPX: %1$s</string>
+    <string name="gpx_picker_title">Pilih Aktivitas untuk Export GPX</string>
+    <string name="gpx_picker_subtitle">Ekspor menghasilkan satu file .gpx standar per aktivitas dan tidak menggantikan backup penuh.</string>
+    <string name="gpx_picker_empty">Belum ada aktivitas selesai untuk diekspor ke GPX.</string>
+    <string name="gpx_picker_item_meta">%1$s · %2$s km · %3$s</string>
+
+    <string name="backup_action_create">Buat Backup (.zip)</string>
+    <string name="backup_action_restore">Pulihkan Backup (.zip)</string>
+    <string name="backup_working_create">Menyimpan cadangan lokal…</string>
+    <string name="backup_working_inspect">Memeriksa integritas file backup…</string>
+    <string name="backup_working_restore">Memulihkan database lokal…</string>
+    <string name="backup_create_success">Backup ZIP berhasil dibuat (%1$d aktivitas · %2$d titik GPS).</string>
+    <string name="backup_create_error">Backup gagal: %1$s</string>
+    <string name="backup_restore_error">Restore gagal: %1$s</string>
+    <string name="backup_restore_success">Pemulihan selesai (%1$d aktivitas). Data dan pengaturan telah dimuat ulang.</string>
+    <string name="backup_restore_dialog_title">Pulihkan &amp; Ganti Seluruh Data?</string>
+    <string name="backup_restore_dialog_warning">Seluruh riwayat lari, rute GPS, dan pengaturan saat ini akan diganti dengan isi file backup. Salinan pengaman dibuat otomatis sebelum menimpa.</string>
+    <string name="backup_restore_dialog_meta">Tanggal backup: %1$s\nVersi app: %2$s · Skema DB: v%3$d\nIsi backup: %4$d aktivitas · %5$d titik GPS</string>
+    <string name="backup_restore_dialog_confirm">Pulihkan &amp; Ganti Data</string>
+    <string name="backup_error_unknown">Terjadi kesalahan tidak diketahui.</string>
+
+    <string name="settings_section_about">Tentang RUNTRACK</string>
+    <string name="settings_about_title">RUNTRACK — Personal Running Tracker</string>
+    <string name="settings_about_desc">100% berjalan lokal di HP Anda. Tanpa akun, tanpa server, tanpa langganan, dan tanpa pelacakan pihak ketiga.</string>
+
+    <!-- Google Maps & Explore (Fase 6) -->
+    <string name="map_unavailable_offline_badge">PETA TIDAK TERSEDIA · OFFLINE</string>
+    <string name="map_unavailable_apikey_badge">PETA TIDAK TERSEDIA · API KEY BELUM DIATUR</string>
+    <string name="map_unavailable_gms_badge">PETA TIDAK TERSEDIA · PLAY SERVICES</string>
+    <string name="map_unavailable_offline_desc">Koneksi internet tidak tersedia. Pratinjau rute lokal tetap tampil dan tracking GPS berjalan normal.</string>
+    <string name="map_unavailable_apikey_desc">Tambahkan MAPS_API_KEY di local.properties untuk menampilkan tile Google Maps. Rute &amp; tracking offline tetap aktif penuh.</string>
+    <string name="map_unavailable_gms_desc">Google Play Services tidak tersedia di perangkat ini. Pratinjau rute offline tetap digunakan.</string>
+    <string name="map_no_route_points">Belum ada koordinat rute GPS untuk aktivitas ini.</string>
+    <string name="map_marker_start">Mulai</string>
+    <string name="map_marker_finish">Selesai</string>
+    <string name="map_marker_current">Posisi Saat Ini</string>
+
+    <string name="explore_subtitle">Peta Rute Aktivitas Pribadi</string>
+    <string name="explore_routes_count">%1$d rute</string>
+    <string name="explore_filter_week">Minggu Ini</string>
+    <string name="explore_filter_month">Bulan Ini</string>
+    <string name="explore_filter_all">Semua</string>
+    <string name="explore_filter_reset_selection">Tampilkan Semua Rute</string>
+    <string name="explore_open_detail">Buka Detail</string>
+    <string name="explore_list_title">Daftar Aktivitas (%1$d)</string>
+    <string name="explore_list_offline_title">Daftar Cadangan Offline (%1$d)</string>
+    <string name="explore_empty_title">Belum ada rute tersimpan</string>
+    <string name="explore_empty_desc">Selesaikan sesi lari dengan GPS aktif untuk melihat rute pribadimu di peta Explore.</string>
+    <string name="explore_empty_filter_desc">Tidak ada aktivitas pada rentang waktu yang dipilih.</string>
+</resources>

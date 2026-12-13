@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="runtrack_background">#101114</color>
+    <color name="runtrack_surface">#1C1E23</color>
+    <color name="runtrack_accent">#FF6B35</color>
+    <color name="runtrack_text_primary">#F5F5F5</color>
+</resources>

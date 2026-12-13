@@ -1,0 +1,81 @@
+package com.runtrack.app.data.local
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.doublePreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import com.runtrack.app.domain.model.UserSettings
+import java.io.IOException
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.map
+
+private val Context.runTrackSettingsDataStore: DataStore<Preferences> by preferencesDataStore(
+    name = "runtrack_settings"
+)
+
+/**
+ * Penyimpanan pengaturan pengguna lokal lewat DataStore Preferences (ATURAN.md Bagian 2 & 14.2).
+ * Berat badan tidak pernah diberi nilai default: jika belum diisi, key tidak disimpan -> null.
+ */
+class SettingsDataStore(
+    private val context: Context
+) {
+    val userSettingsFlow: Flow<UserSettings> = context.runTrackSettingsDataStore.data
+        .catch { exception ->
+            if (exception is IOException) {
+                emit(emptyPreferences())
+            } else {
+                throw exception
+            }
+        }
+        .map { prefs ->
+            val storedInterval = prefs[KEY_GPS_INTERVAL_SECONDS] ?: UserSettings.DEFAULT_GPS_INTERVAL_SECONDS
+            val validInterval = if (storedInterval in UserSettings.ALLOWED_GPS_INTERVALS_SECONDS) {
+                storedInterval
+            } else {
+                UserSettings.DEFAULT_GPS_INTERVAL_SECONDS
+            }
+            val storedWeight = prefs[KEY_WEIGHT_KG]?.takeIf {
+                it.isFinite() && it in UserSettings.MIN_WEIGHT_KG..UserSettings.MAX_WEIGHT_KG
+            }
+            UserSettings(
+                userName = prefs[KEY_USER_NAME].orEmpty(),
+                weightKg = storedWeight,
+                gpsIntervalSeconds = validInterval
+            )
+        }
+
+    suspend fun updateUserSettings(settings: UserSettings) {
+        val cleanName = settings.userName.trim().take(UserSettings.MAX_USER_NAME_LENGTH)
+        val validWeight = settings.weightKg?.takeIf {
+            it.isFinite() && it in UserSettings.MIN_WEIGHT_KG..UserSettings.MAX_WEIGHT_KG
+        }
+        val validInterval = if (settings.gpsIntervalSeconds in UserSettings.ALLOWED_GPS_INTERVALS_SECONDS) {
+            settings.gpsIntervalSeconds
+        } else {
+            UserSettings.DEFAULT_GPS_INTERVAL_SECONDS
+        }
+
+        context.runTrackSettingsDataStore.edit { prefs ->
+            prefs[KEY_USER_NAME] = cleanName
+            prefs[KEY_GPS_INTERVAL_SECONDS] = validInterval
+            if (validWeight != null) {
+                prefs[KEY_WEIGHT_KG] = validWeight
+            } else {
+                prefs.remove(KEY_WEIGHT_KG)
+            }
+        }
+    }
+
+    companion object {
+        private val KEY_USER_NAME = stringPreferencesKey("user_name")
+        private val KEY_WEIGHT_KG = doublePreferencesKey("weight_kg")
+        private val KEY_GPS_INTERVAL_SECONDS = intPreferencesKey("gps_interval_seconds")
+    }
+}

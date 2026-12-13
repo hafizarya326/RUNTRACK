@@ -1,0 +1,45 @@
+# Built application files
+*.apk
+*.aar
+*.ap_
+*.aab
+
+# Files for the ART/Dalvik VM
+*.dex
+
+# Java class files
+*.class
+
+# Generated files
+bin/
+gen/
+out/
+release/
+
+# Gradle & Kotlin caches
+.gradle/
+.kotlin/
+build/
+app/build/
+
+# Local configuration file (sdk path, API keys, etc.)
+local.properties
+
+# Keystores & signing secrets
+*.keystore
+*.jks
+*.p12
+
+# Local portable toolchain (JDK, Android SDK, Gradle cache)
+.toolchain/
+
+# IDE files
+.idea/
+*.iml
+.navigation/
+captures/
+.externalNativeBuild
+.cxx/
+*.hprof
+.DS_Store
+Thumbs.db

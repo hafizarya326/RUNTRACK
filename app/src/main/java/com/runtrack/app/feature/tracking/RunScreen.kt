@@ -1,0 +1,245 @@
+package com.runtrack.app.feature.tracking
+
+import android.Manifest
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.dp
+import androidx.core.app.ActivityCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.runtrack.app.core.location.LocationUtils
+import com.runtrack.app.service.TrackingSessionStatus
+
+@Composable
+fun RunScreen(
+    viewModel: RunViewModel,
+    onOpenSummary: (Long) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val activity = remember(context) { context.findActivity() }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val view = LocalView.current
+
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val tracking = uiState.tracking
+
+    var hasFinePermission by remember { mutableStateOf(LocationUtils.hasFineLocationPermission(context)) }
+    var hasApproxOnly by remember { mutableStateOf(LocationUtils.hasApproximateOnlyPermission(context)) }
+    var isGpsEnabled by remember { mutableStateOf(LocationUtils.isLocationEnabled(context)) }
+    var hasNotificationPermission by remember { mutableStateOf(LocationUtils.hasNotificationPermission(context)) }
+    var hasRequestedLocationOnce by rememberSaveable { mutableStateOf(false) }
+    var hasRequestedNotificationOnce by rememberSaveable { mutableStateOf(false) }
+    var showFinishDialog by rememberSaveable { mutableStateOf(false) }
+    var showDiscardDialog by rememberSaveable { mutableStateOf(false) }
+
+    fun refreshDeviceState() {
+        hasFinePermission = LocationUtils.hasFineLocationPermission(context)
+        hasApproxOnly = LocationUtils.hasApproximateOnlyPermission(context)
+        isGpsEnabled = LocationUtils.isLocationEnabled(context)
+        hasNotificationPermission = LocationUtils.hasNotificationPermission(context)
+    }
+
+    val notificationLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) {
+        hasRequestedNotificationOnce = true
+        refreshDeviceState()
+    }
+
+    val locationLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions()
+    ) {
+        hasRequestedLocationOnce = true
+        refreshDeviceState()
+        if (LocationUtils.hasFineLocationPermission(context) &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            !LocationUtils.hasNotificationPermission(context) &&
+            !hasRequestedNotificationOnce
+        ) {
+            notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
+    val requestLocationPermissions = {
+        locationLauncher.launch(
+            arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+        )
+    }
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) refreshDeviceState()
+            else if (event == Lifecycle.Event.ON_PAUSE) viewModel.stopGpsWarmupPreview()
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            viewModel.stopGpsWarmupPreview()
+        }
+    }
+
+    // keepScreenOn hanya aktif saat layar Run tampil selama lari (ATURAN.md Bagian 10.1)
+    DisposableEffect(view, tracking.isActiveSession) {
+        view.keepScreenOn = tracking.isActiveSession
+        onDispose { view.keepScreenOn = false }
+    }
+
+    LaunchedEffect(hasFinePermission, isGpsEnabled, tracking.status) {
+        if (hasFinePermission && isGpsEnabled && tracking.status == TrackingSessionStatus.IDLE) {
+            viewModel.startGpsWarmupPreview()
+        } else {
+            viewModel.stopGpsWarmupPreview()
+        }
+    }
+
+    LaunchedEffect(tracking.status, tracking.finishedRunId) {
+        val finishedId = tracking.finishedRunId
+        if (tracking.status == TrackingSessionStatus.FINISHED && finishedId != null) {
+            onOpenSummary(finishedId)
+        }
+    }
+
+    val isPermanentlyDenied = hasRequestedLocationOnce &&
+        !hasFinePermission &&
+        !hasApproxOnly &&
+        activity != null &&
+        !ActivityCompat.shouldShowRequestPermissionRationale(activity, Manifest.permission.ACCESS_FINE_LOCATION)
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .statusBarsPadding()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp, vertical = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        RunStatusHeader(status = tracking.status)
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            hasFinePermission &&
+            !hasNotificationPermission
+        ) {
+            NotificationDeniedBanner(
+                onRequestClick = { notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) }
+            )
+        }
+
+        TrackingErrorBanner(error = tracking.error)
+
+        when {
+            tracking.status == TrackingSessionStatus.FINISHED -> {
+                FinishedTrackingCard(
+                    state = tracking,
+                    onNewSessionClick = { viewModel.clearFinishedSession() }
+                )
+            }
+            tracking.isActiveSession -> {
+                GpsSignalBanner(
+                    signalStrength = uiState.activeSignalStrength,
+                    accuracyMeters = uiState.activeAccuracyMeters
+                )
+                LiveTrackingDashboard(
+                    state = tracking,
+                    onPauseClick = { viewModel.pauseRun(context) },
+                    onResumeClick = {
+                        refreshDeviceState()
+                        viewModel.resumeRun(context)
+                    },
+                    onFinishClick = { showFinishDialog = true },
+                    onDiscardClick = { showDiscardDialog = true }
+                )
+            }
+            hasApproxOnly -> RunBlockerCard(
+                reason = RunBlockerReason.APPROXIMATE_ONLY,
+                onRequestLocation = requestLocationPermissions,
+                onOpenAppSettings = { LocationUtils.openAppSettings(context) },
+                onOpenLocationSettings = { LocationUtils.openLocationSettings(context) }
+            )
+            isPermanentlyDenied -> RunBlockerCard(
+                reason = RunBlockerReason.PERMANENTLY_DENIED,
+                onRequestLocation = requestLocationPermissions,
+                onOpenAppSettings = { LocationUtils.openAppSettings(context) },
+                onOpenLocationSettings = { LocationUtils.openLocationSettings(context) }
+            )
+            !hasFinePermission -> RunBlockerCard(
+                reason = RunBlockerReason.MISSING_PERMISSION,
+                onRequestLocation = requestLocationPermissions,
+                onOpenAppSettings = { LocationUtils.openAppSettings(context) },
+                onOpenLocationSettings = { LocationUtils.openLocationSettings(context) }
+            )
+            !isGpsEnabled -> RunBlockerCard(
+                reason = RunBlockerReason.GPS_DISABLED,
+                onRequestLocation = requestLocationPermissions,
+                onOpenAppSettings = { LocationUtils.openAppSettings(context) },
+                onOpenLocationSettings = { LocationUtils.openLocationSettings(context) }
+            )
+            else -> {
+                GpsSignalBanner(
+                    signalStrength = uiState.activeSignalStrength,
+                    accuracyMeters = uiState.activeAccuracyMeters
+                )
+                RunPrepCard(
+                    signalStrength = uiState.activeSignalStrength,
+                    intervalSeconds = uiState.configuredIntervalSeconds,
+                    onStartClick = {
+                        refreshDeviceState()
+                        if (LocationUtils.hasFineLocationPermission(context) &&
+                            LocationUtils.isLocationEnabled(context)
+                        ) {
+                            viewModel.startRun(context)
+                        }
+                    }
+                )
+            }
+        }
+    }
+
+    RunConfirmationDialogs(
+        showFinishDialog = showFinishDialog,
+        showDiscardDialog = showDiscardDialog,
+        onConfirmFinish = {
+            showFinishDialog = false
+            viewModel.finishRun(context)
+        },
+        onDismissFinish = { showFinishDialog = false },
+        onConfirmDiscard = {
+            showDiscardDialog = false
+            viewModel.discardRun(context)
+        },
+        onDismissDiscard = { showDiscardDialog = false }
+    )
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
+}

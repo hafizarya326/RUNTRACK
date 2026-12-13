@@ -1,0 +1,170 @@
+package com.runtrack.app.service
+
+import com.runtrack.app.core.location.GpsSignalStrength
+import com.runtrack.app.core.location.LocationSample
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class TrackingSessionMachineTest {
+
+    private fun sampleAt(lat: Double, lon: Double, ts: Long, accuracy: Float = 8f): LocationSample =
+        LocationSample(
+            latitude = lat,
+            longitude = lon,
+            altitude = 50.0,
+            hasAltitude = true,
+            timestamp = ts,
+            accuracy = accuracy,
+            speed = 3.0f,
+            hasSpeed = true
+        )
+
+    @Test
+    fun activeDuration_usesElapsedRealtimeAndIgnoresWallClockJumpAndPauseTime() {
+        var elapsedMs = 10_000L
+        var wallMs = 1_700_000_000_000L
+        val machine = TrackingSessionMachine(
+            elapsedRealtimeProvider = { elapsedMs },
+            wallClockProvider = { wallMs }
+        )
+
+        machine.start(gpsIntervalSeconds = 1)
+        elapsedMs += 30_000L
+        wallMs -= 3_600_000L // Simulasi jam HP berubah mundur 1 jam
+        assertEquals(30L, machine.tick().durationSeconds)
+
+        // Pause selama 120 detik — durasi aktif TIDAK boleh bertambah
+        machine.pause()
+        elapsedMs += 120_000L
+        assertEquals(30L, machine.state.durationSeconds)
+        assertEquals(30L, machine.tick().durationSeconds)
+
+        // Resume lalu lari 15 detik lagi -> total aktif = 45 detik
+        machine.resume()
+        elapsedMs += 15_000L
+        val finished = machine.finish()
+        assertEquals(TrackingSessionStatus.FINISHED, finished.status)
+        assertEquals(45L, finished.durationSeconds)
+    }
+
+    @Test
+    fun segmentIndex_andPauseResumeDoNotAddGapDistance() {
+        var elapsedMs = 1_000L
+        var wallMs = 1_000L
+        val machine = TrackingSessionMachine(
+            elapsedRealtimeProvider = { elapsedMs },
+            wallClockProvider = { wallMs }
+        )
+
+        machine.start(gpsIntervalSeconds = 1, weightKg = null)
+        // Segmen 0: anchor + gerak ~100 m dalam 30 detik
+        machine.onLocationSample(sampleAt(-6.2000, 106.8000, 1_000L))
+        elapsedMs += 30_000L
+        wallMs += 30_000L
+        machine.onLocationSample(sampleAt(-6.1991, 106.8000, 31_000L))
+        assertEquals(0, machine.state.segmentIndex)
+        assertEquals(2, machine.state.recordedPointsCount)
+        assertEquals(100.1, machine.state.distanceMeters, 1.5)
+        assertNull(machine.state.estimatedCalories) // Berat null -> kalori tetap null
+
+        // Pause: titik tidak dicatat
+        machine.pause()
+        machine.onLocationSample(sampleAt(-6.1800, 106.8000, 60_000L))
+        assertEquals(2, machine.state.recordedPointsCount)
+
+        // Resume: segmentIndex naik ke 1, lokasi baru jauh 2 km TIDAK menambah jarak
+        machine.resume()
+        assertEquals(1, machine.state.segmentIndex)
+        elapsedMs += 5_000L
+        wallMs += 90_000L
+        machine.onLocationSample(sampleAt(-6.1800, 106.8000, 121_000L))
+        assertEquals(3, machine.state.recordedPointsCount)
+        assertEquals(100.1, machine.state.distanceMeters, 1.5)
+        assertEquals(listOf(0, 0, 1), machine.snapshotPoints().map { it.segmentIndex })
+        assertEquals(GpsSignalStrength.STRONG, machine.state.gpsSignalStrength)
+    }
+
+    @Test
+    fun noiseFilteringAndCalories_workEndToEndInSessionMachine() {
+        var elapsedMs = 0L
+        var wallMs = 10_000L
+        val machine = TrackingSessionMachine(
+            elapsedRealtimeProvider = { elapsedMs },
+            wallClockProvider = { wallMs }
+        )
+
+        machine.start(gpsIntervalSeconds = 1, weightKg = 65.0)
+        machine.onLocationSample(sampleAt(-6.2000, 106.8000, 10_000L, accuracy = 6f))
+        // Titik akurasi buruk 40 m -> ditolak
+        machine.onLocationSample(sampleAt(-6.1995, 106.8000, 11_000L, accuracy = 40f))
+        // Titik jitter 1 m -> ditolak
+        machine.onLocationSample(sampleAt(-6.199991, 106.8000, 12_000L, accuracy = 6f))
+        assertEquals(1, machine.state.recordedPointsCount)
+        assertEquals(2, machine.state.filteredOutPointsCount)
+        assertEquals(0.0, machine.state.distanceMeters, 0.0)
+
+        // Gerak valid ~100 m dalam 30 detik
+        elapsedMs += 30_000L
+        wallMs += 30_000L
+        machine.onLocationSample(sampleAt(-6.1991, 106.8000, 40_000L, accuracy = 6f))
+        assertEquals(2, machine.state.recordedPointsCount)
+        assertEquals(100.1, machine.state.distanceMeters, 1.5)
+        assertNotNull(machine.state.averagePaceSecondsPerKm)
+        assertEquals(7, machine.state.estimatedCalories) // 65 * 0.1 * 1.036 ≈ 6.73 -> 7
+    }
+
+    @Test
+    fun restoreAndResume_loadsSavedDistanceAndIncrementsSegmentIndexToAvoidGapJump() {
+        var elapsedMs = 50_000L
+        val machine = TrackingSessionMachine(
+            elapsedRealtimeProvider = { elapsedMs },
+            wallClockProvider = { 1_700_000_500_000L }
+        )
+        val savedPoints = listOf(
+            com.runtrack.app.domain.model.TrackPoint(-6.2000, 106.8000, 50.0, true, 10_000L, 6f, 3f, segmentIndex = 0),
+            com.runtrack.app.domain.model.TrackPoint(-6.1991, 106.8000, 52.0, true, 40_000L, 6f, 3f, segmentIndex = 0)
+        )
+
+        val restored = machine.restoreAndResume(
+            runId = 7L,
+            startTimeEpochMs = 10_000L,
+            savedDurationSeconds = 30L,
+            savedPoints = savedPoints,
+            gpsIntervalSeconds = 1,
+            weightKg = null
+        )
+
+        assertEquals(TrackingSessionStatus.RUNNING, restored.status)
+        assertEquals(7L, restored.activeRunId)
+        assertEquals(1, restored.segmentIndex) // Naik ke segmen baru agar tidak melompati jeda force-close
+        assertEquals(30L, restored.durationSeconds)
+        assertEquals(100.1, restored.distanceMeters, 1.5)
+
+        // Titik pertama setelah pemulihan jauh 1 km -> menjadi anchor segmen 1, jarak tidak melonjak!
+        elapsedMs += 10_000L
+        val afterResumePoint = machine.onLocationSample(sampleAt(-6.1900, 106.8000, 200_000L, accuracy = 6f))
+        assertEquals(100.1, afterResumePoint.distanceMeters, 1.5)
+        assertEquals(40L, afterResumePoint.durationSeconds)
+        assertEquals(3, afterResumePoint.recordedPointsCount)
+    }
+
+    @Test
+    fun reset_clearsSessionToIdle() {
+        val machine = TrackingSessionMachine(
+            elapsedRealtimeProvider = { 5_000L },
+            wallClockProvider = { 1_700_000_000_000L }
+        )
+        machine.start(gpsIntervalSeconds = 2)
+        machine.onLocationSample(sampleAt(-6.2, 106.8, 5_000L))
+
+        val cleared = machine.reset()
+        assertEquals(TrackingSessionStatus.IDLE, cleared.status)
+        assertEquals(0, cleared.recordedPointsCount)
+        assertEquals(0L, cleared.durationSeconds)
+        assertEquals(0.0, cleared.distanceMeters, 0.0)
+        assertEquals(0, cleared.segmentIndex)
+        assertEquals(0, machine.snapshotPoints().size)
+    }
+}

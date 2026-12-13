@@ -1,0 +1,557 @@
+Sip! Kita tetapkan keputusan awal RUNTRACK. Sekarang kita masuk ke tahap perancangan sebelum coding.
+
+Kita akan membangun **RUNTRACK — Personal Running Tracker**, aplikasi Android native yang terinspirasi dari pengalaman penggunaan Strava, tetapi dibuat untuk penggunaan pribadi tanpa biaya langganan.
+
+# **RUNTRACK**
+
+Project specification v1.0
+
+[Rachelle Saade Portfolio](https://images.openai.com/static-rsc-4/UFbNGuGX54U-EO7NalkeRbQy4K0hop2h_C0wuiR0wYSBA82twXFP-hHs7SNm06bXx8u-lmAJqT-QCMclb6I65DNGZc-HYi1VFT-Tt3dbNmESVwCsF-rFpe1bJvSERyF6csBrFyBjEACWowe_I6v-A31pjea2tcg8S9l6N7q-hYA?purpose=inline)
+
+[rachellesaade.com](https://rachellesaade.com/?utm_source=chatgpt.com)
+
+| Keputusan   | Teknologi           |
+| ----------- | ------------------- |
+| Platform    | Android Native      |
+| Bahasa      | Kotlin              |
+| UI          | Jetpack Compose     |
+| Desain      | Dark Premium        |
+| Peta        | Google Maps         |
+| GPS         | Background tracking |
+| Database    | Room                |
+| Arsitektur  | MVVM + Repository   |
+| Penyimpanan | Offline-first       |
+| Output      | APK Android         |
+
+# **1. Rancangan UI/UX**
+
+## **Design system**
+
+Kita gunakan identitas visual yang konsisten di seluruh halaman.
+
+**RUNTRACK Color Palette**
+
+Background
+
+\#101114
+
+Surface
+
+\#1C1E23
+
+Accent
+
+\#FF6B35
+
+Primary text
+
+\#F5F5F5
+
+Secondary
+
+\#8A8D98
+
+Success
+
+\#38C98A
+
+**Gaya desain**
+
+- Background gelap.
+- Angka statistik berukuran besar.
+- Aksen oranye untuk tombol dan aktivitas.
+- Kartu statistik minimalis.
+- Navigasi bawah dengan lima menu.
+
+## **Screen 1 — Home Dashboard**
+
+[WínLine Momentum - Sports App | MWM](https://images.openai.com/static-rsc-4/d9GzdpX6Fq5_nhoTiA5HWvwsZDeAnlIwAOsgJElOEP8WnhsOcGBQVbOUVJ3kJ-xwAoS4uHkeXrmUDpvI03ApObFRKmo0l12aZaI_sVqnpi_W56klyf0pxsGzh3AIBgSsfPC3zI8-4O6lIwU03HM-uxnFsgCNsVBrAj8ULth687s?purpose=inline)
+
+Komponen:
+
+1. Greeting dan tanggal.
+2. Total jarak minggu ini.
+3. Jumlah aktivitas.
+4. Average pace.
+5. Tombol Start Run.
+6. Aktivitas terakhir.
+7. Navigasi bawah.
+
+## **Screen 2 — Live Running**
+
+[Free GPS Run Tracker – Walking, Running & Cycling App](https://images.openai.com/static-rsc-4/tINzQRxspz9maneN0p5oL7iuc4nOm2_CkaJQti36I6vUu7BGddOOJ1KSxKAH6dRVsXTY6T3E3tfxlcbQg9cjjH1tl_qLEY8wsUtsXu3_j2y28AbbEi6tryTWfnBiBU546OMXAY_ohrAMFtx-29gHRghYhhk5pH35rvJcJz_fcjM?purpose=inline)
+
+Ini halaman paling penting.
+
+Layout informasi:
+
+| Komponen     | Informasi                |
+| ------------ | ------------------------ |
+| Map          | Posisi dan rute GPS      |
+| Distance     | Total kilometer          |
+| Duration     | Durasi aktif             |
+| Average Pace | Pace rata-rata           |
+| Current Pace | Pace saat ini            |
+| Speed        | Kecepatan km/jam         |
+| Elevation    | Ketinggian jika tersedia |
+
+Kontrol di bagian bawah:
+
+- Pause.
+- Resume.
+- Finish.
+
+Saat layar terkunci, tracking tetap dilakukan oleh Foreground Service, bukan bergantung pada tampilan Compose.
+
+## **Screen 3 — Run Summary**
+
+[8 Aplikasi PayLater Resmi OJK di Indonesia | Pricebook](https://images.openai.com/static-rsc-4/7oMjIw4gEqx8bW9QSvUxZES23GQc8eKTlaMgID7_Zlnqwz0PhpE69WQJehU-3dQVTvSRzfvttg3McBF4gus1cGl7U7n9mw5cLfjo28a7WLCVDDZI5sybP7jSob1_7USL807cZu75H2xNWrBDMKInpcklnH2a4f3kmcuXgF9-x3Y?purpose=inline)
+
+Setelah Finish, pengguna mendapatkan:
+
+- Total distance.
+- Total duration.
+- Average pace.
+- Best pace.
+- Average speed.
+- Estimated calories.
+- Route map.
+- Pace chart.
+- Save activity.
+
+## **Screen 4 — Statistics**
+
+[Dashboard UI from Gentler Streak iOS App | Mobile app design inspiration, Ui design, App design inspiration](https://images.openai.com/static-rsc-4/1Qje5isIvaMEZyRNsKtryYBy396Vf2osmEkW81m5_zHrdxCtIxO8jjK2W2bMN6g3qlj3wDLcgQU-FyjciO05CN4KCFLqbBTl_0Pnv56gBTDqH5rLjAsf91FkWTDh07iQ1NUtD8yLHSB6E5P_HQnaBRxetqaio5wAjuT3dmYJAn4?purpose=inline)
+
+Tampilan statistik:
+
+- Weekly distance.
+- Monthly distance.
+- Total distance.
+- Total runs.
+- Average pace.
+- Longest run.
+- Personal records.
+
+## **Screen 5 — Activity History**
+
+[Count Down165 娘の転職と私のラン活 | るんちゃんの日記Part2](https://images.openai.com/static-rsc-4/mP7tu3BEk0B3CbkT6zkX0qz3e5XReooxHXVCj2K7M0PVrH14saHGvAl6mciWBPCf_6zxUV0_op8-23QKNmmyXh4xvs7B-jzWFgoOrLDnLzc7HTk5PqVrQG_8QIEVNNla18EAqzDpWaiMXNjo2KkihYRkK242XHU4OdwcmyTn2fQ?purpose=inline)
+
+Semua sesi lari tersimpan dan dapat dibuka kembali.
+
+## **Screen 6 — Profile & Settings**
+
+[CorrerJuntos — Tu Plan + Coach IA + GPS Running | Gratis para empezar](https://images.openai.com/static-rsc-4/-7ziBhvP5L5ur2j25Crp7FOjPjIvDD3ClTIJALLgeYHgOqOs22W1heATRYL7wLs24oszdLR1e5CSEHdNDY0zP7LAJTDPYC4DTlb6qGghztTm6wbVngF7fou9Uh7RZWRQqXCstvzMwK4Byfyu6mcT90PbcVX8CuGHn8_eaIf9_t4?purpose=inline)
+
+Pengaturan:
+
+- Nama pengguna.
+- Satuan kilometer.
+- Pengaturan GPS.
+- Interval pembaruan lokasi.
+- Google Maps settings.
+- Export GPX.
+- Backup data.
+- Tentang RUNTRACK.
+
+# **2. Struktur navigasi aplikasi**
+
+Berikut struktur navigasi yang akan digunakan:
+
+**MainActivity**
+
+**Main Navigation**
+
+**Home**
+
+Dashboard
+
+**Explore**
+
+Peta dan rute
+
+**Run**
+
+GPS Tracking
+
+**Stats**
+
+Analitik
+
+**Profile**
+
+Pengaturan
+
+**Halaman tambahan**
+
+- Run Preparation
+- Live Tracking
+- Pause Session
+- Run Summary
+- Activity Detail
+- Edit Activity
+- Export GPX
+
+Alur ketika pengguna berlari:
+
+1. Buka RUNTRACK.
+2. Masuk ke halaman Run.
+3. Periksa izin GPS dan lokasi.
+4. Tekan Start.
+5. Tracking Service mulai bekerja.
+6. Pengguna boleh mematikan layar HP.
+7. GPS tetap mengambil lokasi dan menyimpan data.
+8. Pengguna menekan Finish.
+9. Aplikasi menghitung statistik.
+10. Hasil disimpan ke database.
+
+# **3. Struktur folder Android Kotlin**
+
+Ini struktur folder yang gw sarankan. Kita menggunakan pendekatan *feature-based architecture* dengan pemisahan data, domain, dan presentation.
+
+```
+RUNTRACK/
+│
+├── app/
+│   ├── build.gradle.kts
+│   └── src/main/
+│       │
+│       ├── AndroidManifest.xml
+│       │
+│       ├── java/com/runtrack/app/
+│       │   │
+│       │   ├── MainActivity.kt
+│       │   ├── RunTrackApplication.kt
+│       │   │
+│       │   ├── core/
+│       │   │   ├── navigation/
+│       │   │   │   ├── AppNavigation.kt
+│       │   │   │   └── Screen.kt
+│       │   │   │
+│       │   │   ├── theme/
+│       │   │   │   ├── Color.kt
+│       │   │   │   ├── Theme.kt
+│       │   │   │   └── Typography.kt
+│       │   │   │
+│       │   │   ├── location/
+│       │   │   │   ├── LocationClient.kt
+│       │   │   │   └── LocationUtils.kt
+│       │   │   │
+│       │   │   └── util/
+│       │   │       ├── PaceFormatter.kt
+│       │   │       └── DistanceCalculator.kt
+│       │   │
+│       │   ├── data/
+│       │   │   ├── local/
+│       │   │   │   ├── RunDatabase.kt
+│       │   │   │   ├── RunDao.kt
+│       │   │   │   └── RunConverters.kt
+│       │   │   │
+│       │   │   ├── model/
+│       │   │   │   ├── RunEntity.kt
+│       │   │   │   └── TrackPointEntity.kt
+│       │   │   │
+│       │   │   └── repository/
+│       │   │       └── RunRepositoryImpl.kt
+│       │   │
+│       │   ├── domain/
+│       │   │   ├── model/
+│       │   │   │   ├── RunSession.kt
+│       │   │   │   └── RunStatistics.kt
+│       │   │   │
+│       │   │   ├── repository/
+│       │   │   │   └── RunRepository.kt
+│       │   │   │
+│       │   │   └── usecase/
+│       │   │       ├── CalculateDistance.kt
+│       │   │       ├── CalculatePace.kt
+│       │   │       ├── CalculateSpeed.kt
+│       │   │       └── SaveRun.kt
+│       │   │
+│       │   ├── service/
+│       │   │   ├── TrackingService.kt
+│       │   │   ├── TrackingNotification.kt
+│       │   │   └── TrackingState.kt
+│       │   │
+│       │   ├── feature/
+│       │   │   ├── home/
+│       │   │   │   ├── HomeScreen.kt
+│       │   │   │   └── HomeViewModel.kt
+│       │   │   │
+│       │   │   ├── tracking/
+│       │   │   │   ├── RunScreen.kt
+│       │   │   │   ├── RunViewModel.kt
+│       │   │   │   └── RunComponents.kt
+│       │   │   │
+│       │   │   ├── summary/
+│       │   │   │   ├── SummaryScreen.kt
+│       │   │   │   └── SummaryViewModel.kt
+│       │   │   │
+│       │   │   ├── history/
+│       │   │   │   ├── HistoryScreen.kt
+│       │   │   │   └── HistoryViewModel.kt
+│       │   │   │
+│       │   │   ├── statistics/
+│       │   │   │   ├── StatisticsScreen.kt
+│       │   │   │   └── StatisticsViewModel.kt
+│       │   │   │
+│       │   │   ├── map/
+│       │   │   │   └── RunMapScreen.kt
+│       │   │   │
+│       │   │   └── profile/
+│       │   │       ├── ProfileScreen.kt
+│       │   │       └── SettingsScreen.kt
+│       │   │
+│       │   └── export/
+│       │       └── GpxExporter.kt
+│       │
+│       └── res/
+│           ├── drawable/
+│           ├── mipmap/
+│           ├── values/
+│           └── xml/
+│
+├── gradle/
+├── build.gradle.kts
+├── settings.gradle.kts
+└── gradle.properties
+```
+
+## **4. Tanggung jawab masing-masing bagian**
+
+| Folder    | Tanggung jawab                |
+| --------- | ----------------------------- |
+| `core`    | Komponen inti dan tema        |
+| `data`    | Database dan penyimpanan      |
+| `domain`  | Logika bisnis dan perhitungan |
+| `service` | GPS berjalan di background    |
+| `feature` | Tampilan setiap halaman       |
+| `export`  | Ekspor aktivitas ke GPX       |
+
+Pemisahan ini penting agar kode tidak menumpuk dalam satu file besar.
+
+### **Komponen paling penting**
+
+**TrackingService.kt**
+
+Bertanggung jawab mengelola:
+
+- Pengambilan lokasi GPS.
+- Status running, paused, dan finished.
+- Notifikasi aktivitas berjalan.
+- Penyimpanan titik GPS secara berkala.
+- Pemulihan sesi jika proses aplikasi terhenti.
+
+**DistanceCalculator.kt**
+
+Bertanggung jawab menghitung jarak antar koordinat GPS.
+
+**PaceFormatter.kt**
+
+Mengubah perhitungan waktu per kilometer menjadi format seperti `5:45 /km`.
+
+**RunRepositoryImpl.kt**
+
+Menghubungkan data aktivitas dengan database Room.
+
+# **5. Rancangan database**
+
+Kita tidak membutuhkan database online. Gunakan Room Database.
+
+Dua tabel inti:
+
+**Tabel&#x20;**`runs`
+
+| Kolom           | Tipe   |
+| --------------- | ------ |
+| id              | Long   |
+| startTime       | Long   |
+| endTime         | Long   |
+| distanceMeters  | Double |
+| durationSeconds | Long   |
+| averagePace     | Double |
+| averageSpeed    | Double |
+| calories        | Int    |
+| status          | String |
+
+**Tabel&#x20;**`track_points`
+
+| Kolom     | Tipe   |
+| --------- | ------ |
+| id        | Long   |
+| runId     | Long   |
+| latitude  | Double |
+| longitude | Double |
+| altitude  | Double |
+| timestamp | Long   |
+| accuracy  | Float  |
+| speed     | Float  |
+
+Relasinya:
+
+**RUNS**
+
+1 aktivitas lari
+
+One-to-Many
+
+**TRACK_POINTS**
+
+Banyak titik GPS untuk satu aktivitas
+
+Dengan struktur ini, setiap sesi lari memiliki banyak koordinat yang dapat digambar ulang menjadi peta rute.
+
+# **6. Permission dan sistem GPS**
+
+Ini bagian yang harus benar-benar diperhatikan karena kita ingin tracking tetap berjalan saat layar mati.
+
+Android memerlukan Foreground Service dengan tipe `location`. Layanan ini menampilkan notifikasi permanen ketika aktivitas lari sedang berlangsung.&#x20;
+
+[image](https://www.google.com/s2/favicons?domain=https://developer.android.com\&sz=32)
+
+Android Developers+1
+
+
+
+Contoh konfigurasi awal `AndroidManifest.xml`:
+
+```
+
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission
+        android:name="android.permission.ACCESS_FINE_LOCATION" />
+
+    <uses-permission
+        android:name="android.permission.ACCESS_COARSE_LOCATION" />
+
+    <uses-permission
+        android:name="android.permission.FOREGROUND_SERVICE" />
+
+    <uses-permission
+        android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+
+    <uses-permission
+        android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <application
+        android:name=".RunTrackApplication"
+        android:label="RUNTRACK">
+
+        <service
+            android:name=".service.TrackingService"
+            android:exported="false"
+            android:foregroundServiceType="location" />
+
+    </application>
+</manifest>
+
+```
+
+Catatan:
+
+- Pengguna harus memberikan izin lokasi yang sesuai.
+- Tracking dimulai ketika aplikasi sedang terbuka.
+- Pengguna akan melihat notifikasi bahwa tracking sedang aktif.
+- Kita tidak perlu langsung meminta izin akses lokasi sepanjang waktu (`ACCESS_BACKGROUND_LOCATION`) untuk skenario tracking yang dimulai dari aplikasi terbuka.&#x20;
+
+  [image](https://www.google.com/s2/favicons?domain=https://developer.android.com\&sz=32)
+
+  Android Developers+1
+
+
+
+# **7. Google Maps dan biaya**
+
+Ada satu hal penting terkait pilihan Google Maps.
+
+Google Maps SDK for Android menyediakan penggunaan tanpa biaya berdasarkan batas penggunaan yang tercantum sebagai unlimited untuk SKU Maps SDK. Namun, project tetap memerlukan Google Cloud Billing yang aktif dan API key. Layanan Google Maps lainnya dapat memiliki ketentuan biaya berbeda.&#x20;
+
+[image](https://www.google.com/s2/favicons?domain=https://developers.google.com\&sz=32)
+
+Google for Developers+2
+
+
+
+Dokumentasi: [Google Maps Android SDK setup](https://developers.google.com/maps/documentation/android-sdk/get-api-key?utm_source=chatgpt.com).
+
+Untuk project pribadi, kita bisa mengatur batas kuota dan memantau pemakaian agar lebih aman.
+
+# **8. Urutan pengerjaan coding**
+
+Gw menyarankan kita tidak langsung membuat seluruh aplikasi sekaligus.
+
+## **RUNTRACK Development Plan**
+
+1. **Phase 1 — Foundation**
+
+   Setup Android Studio, Kotlin, Gradle, Jetpack Compose, navigation dan dark theme.
+
+   Prioritas pertama
+2. **Phase 2 — Dashboard UI**
+
+   Home, navigasi, kartu statistik, profil dan pengaturan.
+3. **Phase 3 — GPS Engine**
+
+   Permission, Location Services, Foreground Service, tracking dan notifikasi.
+4. **Phase 4 — Running Calculation**
+
+   Distance, pace, speed, duration dan filtering GPS.
+5. **Phase 5 — Database**
+
+   Room, penyimpanan aktivitas dan pemulihan sesi.
+6. **Phase 6 — Google Maps**
+
+   Peta real-time, polyline rute dan tampilan riwayat rute.
+7. **Phase 7 — Analytics**
+
+   Grafik, personal record, weekly dan monthly statistics.
+8. **Phase 8 — Finalization**
+
+   Export GPX, pengujian GPS di luar ruangan dan build APK.
+
+## **9. Kriteria aplikasi dianggap selesai**
+
+- Bisa dipasang sebagai APK.
+- GPS dapat mengambil lokasi secara akurat.
+- Tracking tetap berjalan ketika layar mati.
+- Distance tidak melonjak akibat GPS noise.
+- Pace dan speed diperbarui secara real-time.
+- Pause dan Resume berfungsi.
+- Aktivitas tidak hilang ketika aplikasi terganggu.
+- Rute bisa ditampilkan kembali di Google Maps.
+- Riwayat dan statistik tersimpan offline.
+- Bisa mengekspor aktivitas menjadi GPX.
+- Tidak membutuhkan akun atau langganan.
+
+# **10. Langkah pertama yang akan kita kerjakan**
+
+Menurut gw, kita mulai dari **Phase 1: Foundation**, bukan langsung membuat GPS.
+
+Target pertama adalah menghasilkan aplikasi Android yang sudah bisa dibuka, mempunyai desain dark premium, navigasi lima menu, dan dashboard RUNTRACK.
+
+Setelah fondasinya stabil, baru kita integrasikan GPS.
+
+Sebelum mulai, satu pertanyaan teknis:
+
+**Lu akan menggunakan apa untuk membangun aplikasi ini?**
+
+**IDE utama**
+
+Android Studio
+
+VS Code
+
+Belum install Android Studio
+
+**Asisten coding**
+
+OpenCode
+
+ChatGPT
+
+Manual, tanpa AI
+
+Mulai Phase 1
+
+Kita bangun bertahap, pahami kodenya, dan pastikan setiap fitur benar-benar berfungsi sebelum lanjut ke tahap berikutnya. 🏃‍♂️
