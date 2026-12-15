@@ -52,6 +52,7 @@ import com.runtrack.app.R
 import com.runtrack.app.core.theme.RunTrackTheme
 import com.runtrack.app.core.util.DateFormatter
 import com.runtrack.app.core.util.PaceFormatter
+import com.runtrack.app.core.util.UpdateCheckResult
 import com.runtrack.app.domain.model.RunSession
 import com.runtrack.app.domain.model.UserSettings
 import com.runtrack.app.export.BackupManifest
@@ -716,6 +717,7 @@ fun SettingsSectionsContent(
     gpsIntervalSeconds: Int,
     isIgnoringBatteryOptimizations: Boolean,
     backupBusyAction: BackupBusyAction,
+    updateState: UpdateUiState,
     onNameChange: (String) -> Unit,
     onWeightChange: (String) -> Unit,
     onSaveProfileClick: () -> Unit,
@@ -724,6 +726,8 @@ fun SettingsSectionsContent(
     onExportGpxClick: () -> Unit,
     onCreateBackupClick: () -> Unit,
     onRestoreBackupClick: () -> Unit,
+    onCheckUpdateClick: () -> Unit,
+    onOpenUpdateDownload: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -789,11 +793,107 @@ fun SettingsSectionsContent(
         )
 
         SettingsSectionHeader(title = stringResource(id = R.string.settings_section_about))
-        SettingsInfoCard(
-            title = stringResource(id = R.string.settings_about_title),
-            accentLabel = stringResource(id = R.string.app_version_label),
-            body = stringResource(id = R.string.settings_about_desc)
+        SettingsAboutUpdateCard(
+            updateState = updateState,
+            onCheckUpdateClick = onCheckUpdateClick,
+            onOpenDownloadClick = onOpenUpdateDownload
         )
         Spacer(modifier = Modifier.height(12.dp))
+    }
+}
+
+@Composable
+private fun SettingsAboutUpdateCard(
+    updateState: UpdateUiState,
+    onCheckUpdateClick: () -> Unit,
+    onOpenDownloadClick: (String) -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                text = stringResource(id = R.string.settings_about_title),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = stringResource(id = R.string.app_version_label),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary
+            )
+            Text(
+                text = stringResource(id = R.string.settings_about_desc),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            when (val res = updateState.result) {
+                is UpdateCheckResult.UpdateAvailable -> {
+                    Text(
+                        text = stringResource(id = R.string.settings_check_update_available, res.info.latestVersionName),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = RunTrackTheme.extendedColors.success
+                    )
+                    if (res.info.releaseNotes.isNotBlank()) {
+                        Text(
+                            text = res.info.releaseNotes,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Button(
+                        onClick = { onOpenDownloadClick(res.info.downloadPageUrl) },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary
+                        )
+                    ) {
+                        Text(text = stringResource(id = R.string.update_action_open_download))
+                    }
+                }
+                is UpdateCheckResult.UpToDate -> {
+                    Text(
+                        text = stringResource(id = R.string.settings_check_update_up_to_date, res.currentVersionName),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = RunTrackTheme.extendedColors.success
+                    )
+                }
+                UpdateCheckResult.Unavailable -> {
+                    Text(
+                        text = stringResource(id = R.string.settings_check_update_unavailable),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                null -> Unit
+            }
+
+            OutlinedButton(
+                onClick = onCheckUpdateClick,
+                enabled = !updateState.isChecking,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+            ) {
+                Text(
+                    text = stringResource(
+                        id = if (updateState.isChecking) R.string.settings_check_update_checking
+                        else R.string.settings_check_update_action
+                    ),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+        }
     }
 }

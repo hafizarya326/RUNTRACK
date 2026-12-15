@@ -5,6 +5,8 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.runtrack.app.core.util.AppUpdateChecker
+import com.runtrack.app.core.util.UpdateCheckResult
 import com.runtrack.app.domain.model.RunSession
 import com.runtrack.app.domain.model.UserSettings
 import com.runtrack.app.domain.repository.RunRepository
@@ -45,14 +47,23 @@ data class BackupUiState(
     val isBusy: Boolean get() = busyAction != BackupBusyAction.NONE
 }
 
+data class UpdateUiState(
+    val isChecking: Boolean = false,
+    val result: UpdateCheckResult? = null
+)
+
 class ProfileViewModel(
     private val runRepository: RunRepository,
     private val gpxExporter: GpxExporter,
-    private val backupManager: BackupManager
+    private val backupManager: BackupManager,
+    private val updateChecker: AppUpdateChecker
 ) : ViewModel() {
 
     private val _backupState = MutableStateFlow(BackupUiState())
     val backupState: StateFlow<BackupUiState> = _backupState.asStateFlow()
+
+    private val _updateState = MutableStateFlow(UpdateUiState())
+    val updateState: StateFlow<UpdateUiState> = _updateState.asStateFlow()
 
     val uiState: StateFlow<ProfileUiState> = combine(
         runRepository.observeUserSettings(),
@@ -201,6 +212,15 @@ class ProfileViewModel(
         _backupState.update { it.copy(pendingRestore = null) }
     }
 
+    fun checkForUpdate() {
+        if (_updateState.value.isChecking) return
+        viewModelScope.launch {
+            _updateState.value = UpdateUiState(isChecking = true, result = null)
+            val result = updateChecker.checkForUpdate()
+            _updateState.value = UpdateUiState(isChecking = false, result = result)
+        }
+    }
+
     override fun onCleared() {
         super.onCleared()
         _backupState.value.pendingRestore?.let { backupManager.discardStagedRestore(it) }
@@ -212,7 +232,8 @@ class ProfileViewModel(
         fun factory(
             runRepository: RunRepository,
             gpxExporter: GpxExporter,
-            backupManager: BackupManager
+            backupManager: BackupManager,
+            updateChecker: AppUpdateChecker
         ): ViewModelProvider.Factory =
             object : ViewModelProvider.Factory {
                 @Suppress("UNCHECKED_CAST")
@@ -220,7 +241,8 @@ class ProfileViewModel(
                     ProfileViewModel(
                         runRepository = runRepository,
                         gpxExporter = gpxExporter,
-                        backupManager = backupManager
+                        backupManager = backupManager,
+                        updateChecker = updateChecker
                     ) as T
             }
     }

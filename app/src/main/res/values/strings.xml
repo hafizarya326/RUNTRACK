@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">RUNTRACK</string>
     <string name="app_tagline">Pelacak Lari Pribadi Offline</string>
-    <string name="app_version_label">Versi 1.1.0</string>
+    <string name="app_version_label">Versi 1.1.1</string>
 
     <!-- Bottom Navigation (5 menu terkunci sesuai ATURAN.md) -->
     <string name="nav_home">Home</string>
@@ -374,4 +374,15 @@
     <string name="share_label_duration">Waktu</string>
     <string name="share_label_speed">Kecepatan</string>
     <string name="share_label_calories">Kalori (Estimasi)</string>
+
+    <!-- Cek Pembaruan Ringan via version.json -->
+    <string name="update_banner_title">Pembaruan tersedia: v%1$s</string>
+    <string name="update_banner_default_notes">Versi baru RUNTRACK sudah tersedia di halaman unduhan.</string>
+    <string name="update_action_open_download">Unduh di Browser</string>
+    <string name="update_action_dismiss">Tutup</string>
+    <string name="settings_check_update_action">Cek Pembaruan</string>
+    <string name="settings_check_update_checking">Memeriksa versi terbaru…</string>
+    <string name="settings_check_update_up_to_date">Aplikasi sudah versi terbaru (v%1$s).</string>
+    <string name="settings_check_update_available">Tersedia versi baru v%1$s.</string>
+    <string name="settings_check_update_unavailable">Tidak dapat memeriksa pembaruan (periksa koneksi internet).</string>
 </resources>

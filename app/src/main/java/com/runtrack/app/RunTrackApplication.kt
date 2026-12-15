@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import com.runtrack.app.core.location.FusedLocationClient
 import com.runtrack.app.core.location.LocationClient
+import com.runtrack.app.core.util.AppUpdateChecker
 import com.runtrack.app.data.local.RunDatabaseProvider
 import com.runtrack.app.data.local.SettingsDataStore
 import com.runtrack.app.data.repository.RunRepositoryImpl
@@ -53,6 +54,7 @@ class AppContainer(
     val trackingStateHolder: TrackingStateHolder by lazy { TrackingStateHolder() }
     val gpxExporter: GpxExporter by lazy { GpxExporter() }
     val shareCardRenderer: ShareCardRenderer by lazy { ShareCardRenderer() }
+    val appUpdateChecker: AppUpdateChecker by lazy { AppUpdateChecker() }
     val backupManager: BackupManager by lazy {
         BackupManager(
             context = applicationContext,

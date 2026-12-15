@@ -30,11 +30,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.runtrack.app.R
 import com.runtrack.app.core.theme.RunTrackTheme
+import com.runtrack.app.core.util.AppUpdateChecker
+import com.runtrack.app.core.util.AppUpdateInfo
 import com.runtrack.app.core.util.DateFormatter
 import com.runtrack.app.core.util.TimeOfDayBucket
 
@@ -46,7 +49,9 @@ fun HomeScreen(
     onActivityClick: (Long) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val availableUpdate by viewModel.availableUpdate.collectAsStateWithLifecycle()
     val nowMillis = remember { System.currentTimeMillis() }
     val formattedDate = remember(nowMillis) { DateFormatter.formatFullDate(nowMillis) }
     val greetingPrefixRes = remember(nowMillis) {
@@ -60,11 +65,14 @@ fun HomeScreen(
 
     HomeContent(
         uiState = uiState,
+        availableUpdate = availableUpdate,
         greetingPrefix = stringResource(id = greetingPrefixRes),
         formattedDate = formattedDate,
         onStartRunClick = onStartRunClick,
         onSeeAllHistoryClick = onSeeAllHistoryClick,
         onActivityClick = onActivityClick,
+        onOpenUpdateUrl = { url -> AppUpdateChecker.openDownloadPage(context, url) },
+        onDismissUpdate = viewModel::dismissUpdateBanner,
         modifier = modifier
     )
 }
@@ -72,11 +80,14 @@ fun HomeScreen(
 @Composable
 private fun HomeContent(
     uiState: HomeUiState,
+    availableUpdate: AppUpdateInfo?,
     greetingPrefix: String,
     formattedDate: String,
     onStartRunClick: () -> Unit,
     onSeeAllHistoryClick: () -> Unit,
     onActivityClick: (Long) -> Unit,
+    onOpenUpdateUrl: (String) -> Unit,
+    onDismissUpdate: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val displayName = uiState.userName.ifBlank { stringResource(id = R.string.default_runner_name) }
@@ -131,6 +142,16 @@ private fun HomeContent(
                         color = RunTrackTheme.extendedColors.success
                     )
                 }
+            }
+        }
+
+        if (availableUpdate != null) {
+            item {
+                UpdateAvailableBanner(
+                    info = availableUpdate,
+                    onOpenDownloadClick = { onOpenUpdateUrl(availableUpdate.downloadPageUrl) },
+                    onDismissClick = onDismissUpdate
+                )
             }
         }
 

@@ -1,4 +1,4 @@
-# RUNTRACK (v1.1.0)
+# RUNTRACK (v1.1.1)
 
 Aplikasi pelacak lari Android **offline-first** dan **privacy-first**. Seluruh data lari, koordinat GPS, dan pengaturan tersimpan lokal di perangkat — tanpa akun, tanpa iklan, tanpa langganan, dan tanpa server.
 
@@ -41,7 +41,7 @@ Aplikasi pelacak lari Android **offline-first** dan **privacy-first**. Seluruh d
 
 ## Struktur Proyek
 
-- `app/` — Source code aplikasi Android RUNTRACK (`core`, `data`, `domain`, `service`, `feature`, `export`) + 57 unit test.
+- `app/` — Source code aplikasi Android RUNTRACK (`core`, `data`, `domain`, `service`, `feature`, `export`) + 60 unit test.
 - `landing/` — Halaman statis unduh APK (`index.html`, `styles.css`, `app.js`).
 - `ATURAN.md`, `DISTRIBUSI_APK.md`, `PROMPT_SHARE_CARD.md`, & `PROGRESS.md` — Spesifikasi arsitektur dan log progres pengembangan.
 

@@ -50,7 +50,10 @@ class MainActivity : ComponentActivity() {
             RunTrackTheme {
                 val navController = rememberNavController()
                 val homeViewModel: HomeViewModel = viewModel(
-                    factory = HomeViewModel.factory(runRepository)
+                    factory = HomeViewModel.factory(
+                        runRepository = runRepository,
+                        updateChecker = appContainer.appUpdateChecker
+                    )
                 )
                 val historyViewModel: HistoryViewModel = viewModel(
                     factory = HistoryViewModel.factory(
@@ -65,7 +68,8 @@ class MainActivity : ComponentActivity() {
                     factory = ProfileViewModel.factory(
                         runRepository = runRepository,
                         gpxExporter = appContainer.gpxExporter,
-                        backupManager = appContainer.backupManager
+                        backupManager = appContainer.backupManager,
+                        updateChecker = appContainer.appUpdateChecker
                     )
                 )
                 val runViewModel: RunViewModel = viewModel(

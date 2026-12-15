@@ -39,6 +39,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.runtrack.app.R
 import com.runtrack.app.core.location.LocationUtils
+import com.runtrack.app.core.util.AppUpdateChecker
 import com.runtrack.app.domain.model.UserSettings
 import kotlinx.coroutines.launch
 
@@ -57,6 +58,7 @@ fun SettingsScreen(
     val lifecycleOwner = LocalLifecycleOwner.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val backupState by viewModel.backupState.collectAsStateWithLifecycle()
+    val updateState by viewModel.updateState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
@@ -173,6 +175,7 @@ fun SettingsScreen(
             gpsIntervalSeconds = uiState.settings.gpsIntervalSeconds,
             isIgnoringBatteryOptimizations = isIgnoringBattery,
             backupBusyAction = backupState.busyAction,
+            updateState = updateState,
             onNameChange = { nameInput = it },
             onWeightChange = { weightInput = it; weightError = false },
             onSaveProfileClick = {
@@ -195,6 +198,8 @@ fun SettingsScreen(
             },
             onCreateBackupClick = { backupCreateLauncher.launch(viewModel.suggestedBackupFileName()) },
             onRestoreBackupClick = { backupRestoreOpenLauncher.launch(ZIP_OPEN_MIME_TYPES) },
+            onCheckUpdateClick = { viewModel.checkForUpdate() },
+            onOpenUpdateDownload = { url -> AppUpdateChecker.openDownloadPage(context, url) },
             modifier = Modifier
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
