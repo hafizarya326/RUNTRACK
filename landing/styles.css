@@ -564,6 +564,13 @@ button {
   letter-spacing: -0.02em;
 }
 
+/* 3B. What's New Grid */
+.whats-new-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
 /* 4. Bento Grid (4 Cards) */
 .bento-grid {
   display: grid;
@@ -759,7 +766,63 @@ button {
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   padding: 18px;
+  margin-bottom: 16px;
+}
+
+.author-box {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 18px;
   margin-bottom: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.author-kicker {
+  margin: 0 0 4px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--text-subtle);
+}
+
+.author-name {
+  margin: 0 0 2px;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.author-role {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+}
+
+.author-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.author-badges a {
+  display: inline-block;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  overflow: hidden;
+  transition: border-color 120ms ease;
+}
+
+.author-badges a:hover {
+  border-color: var(--border-strong);
+}
+
+.author-badges img {
+  height: 28px;
+  width: auto;
 }
 
 .checksum-header {
@@ -1017,6 +1080,17 @@ button {
 
   .section {
     padding: 72px 0;
+  }
+
+  .whats-new-grid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+  }
+
+  .author-box {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
   }
 
   .bento-grid {

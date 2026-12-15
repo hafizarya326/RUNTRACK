@@ -41,6 +41,20 @@ Aplikasi pelacak lari Android **offline-first** dan **privacy-first**. Seluruh d
 
 ## Struktur Proyek
 
-- `app/` — Source code aplikasi Android RUNTRACK (`core`, `data`, `domain`, `service`, `feature`, `export`) + 46 unit test.
+- `app/` — Source code aplikasi Android RUNTRACK (`core`, `data`, `domain`, `service`, `feature`, `export`) + 57 unit test.
 - `landing/` — Halaman statis unduh APK (`index.html`, `styles.css`, `app.js`).
-- `ATURAN.md` & `PROGRESS.md` — Spesifikasi arsitektur dan log progres pengembangan.
+- `ATURAN.md`, `DISTRIBUSI_APK.md`, `PROMPT_SHARE_CARD.md`, & `PROGRESS.md` — Spesifikasi arsitektur dan log progres pengembangan.
+
+## Pembuat
+
+Dibuat oleh **Hafiz Pratama**:
+
+<a href="https://github.com/hafizarya326">
+  <img src="https://img.shields.io/badge/GitHub-hafizarya326-1C1C1A?style=for-the-badge&logo=github&logoColor=EDEAE4&labelColor=2E2E2B" alt="GitHub" />
+</a>
+<a href="https://instagram.com/hafizpratama326">
+  <img src="https://img.shields.io/badge/Instagram-hafizpratama326-1C1C1A?style=for-the-badge&logo=instagram&logoColor=EDEAE4&labelColor=2E2E2B" alt="Instagram" />
+</a>
+<a href="mailto:hafizpratama326@gmail.com">
+  <img src="https://img.shields.io/badge/Email-Get_in_touch-1C1C1A?style=for-the-badge&logo=gmail&logoColor=A3B18A&labelColor=2E2E2B" alt="Email" />
+</a>

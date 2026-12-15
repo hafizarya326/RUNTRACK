@@ -49,7 +49,7 @@
           </h1>
 
           <p class="hero-subtitle">
-            Aplikasi pelacak lari Android yang ringan dan akurat. Data tersimpan penuh di perangkat Anda dengan ekspor GPX 1.1 dan backup lokal.
+            Aplikasi pelacak lari Android yang ringan dan akurat. Kini dilengkapi Share Card PNG transparan tanpa watermark, peta OpenStreetMap mode gelap gratis, ekspor GPX 1.1, dan backup ZIP lokal.
           </p>
 
           <div class="hero-cta-group">
@@ -204,8 +204,65 @@
       </div>
     </section>
 
+    <!-- 3B. Yang Baru di v1.1.0 -->
+    <section id="baru" class="section">
+      <div class="container">
+        <div class="section-head">
+          <p class="section-kicker mono">UPGRADE TERBARU · v1.1.0</p>
+          <h2 class="section-title">Yang baru di versi 1.1.0.</h2>
+        </div>
+
+        <div class="whats-new-grid">
+          <article class="card">
+            <div class="card-top">
+              <span class="card-index mono">FITUR BARU</span>
+              <span class="chip chip-positive mono">TANPA WATERMARK</span>
+            </div>
+            <h3 class="card-title">Share Card PNG Transparan</h3>
+            <p class="card-body">
+              Simpan statistik lari (jarak, pace, waktu, dan bentuk rute) sebagai PNG transparan siap tempel ke foto pemandangan atau story. Mendukung 9:16, 1:1, latar hitam, dan foto galeri via Photo Picker.
+            </p>
+            <div class="spec-bar mono">
+              <span>1080×1920 &amp; 1080×1080</span>
+              <span>NOL LOGO · NOL EXIF</span>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-top">
+              <span class="card-index mono">UPGRADE PETA</span>
+              <span class="chip chip-positive mono">GRATIS TANPA API KEY</span>
+            </div>
+            <h3 class="card-title">OpenStreetMap Mode Gelap</h3>
+            <p class="card-body">
+              Peta jalan aktif otomatis saat online tanpa akun Google Cloud maupun API key. Cache tile disimpan di ruang privat aplikasi dengan fallback pratinjau rute lokal saat mode pesawat.
+            </p>
+            <div class="spec-bar mono">
+              <span>OSMDROID DARK</span>
+              <span>LIVE · EXPLORE · DETAIL</span>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-top">
+              <span class="card-index mono">RILIS &amp; KEAMANAN</span>
+              <span class="chip mono">RSA-4096 v2/v3</span>
+            </div>
+            <h3 class="card-title">APK Release &amp; Nol Izin Storage</h3>
+            <p class="card-body">
+              Ditandatangani release keystore pribadi, non-debuggable, R8 minify (<span class="mono">2.47 MB</span>), <code class="inline-code">usesCleartextTraffic=false</code>, serta simpan galeri/GPX/ZIP tanpa izin storage luas.
+            </p>
+            <div class="spec-bar mono">
+              <span>MEDIASTORE &amp; SAF</span>
+              <span>57/57 UNIT TEST</span>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
     <!-- 4. Bento Grid Fitur Inti (4 Kartu) -->
-    <section id="fitur" class="section">
+    <section id="fitur" class="section section-bordered">
       <div class="container">
         <div class="section-head">
           <p class="section-kicker mono">FITUR INTI</p>
@@ -263,11 +320,11 @@
           <article class="card bento-narrow">
             <div class="card-top">
               <span class="card-index mono">03 / PETA RUTE</span>
-              <span class="chip mono">OFFLINE CANVAS</span>
+              <span class="chip mono">OSM DARK + OFFLINE</span>
             </div>
-            <h3 class="card-title">Peta &amp; Fallback Offline</h3>
+            <h3 class="card-title">Peta OpenStreetMap &amp; Fallback Offline</h3>
             <p class="card-body">
-              Tampilan rute per segmen yang tetap menggambar jalur secara lokal meski tanpa koneksi.
+              Peta jalan mode gelap gratis tanpa API key dengan tampilan rute per segmen yang tetap menggambar jalur secara lokal saat offline.
             </p>
             <div class="spec-bar mono">
               <span>EXPLORE PRIBADI</span>
@@ -375,9 +432,28 @@
         <p class="checksum-cmd mono">Verifikasi terminal: sha256sum RUNTRACK-v1.1.0.apk</p>
       </div>
 
+      <div class="author-box" aria-label="Pembuat aplikasi">
+        <div class="author-info">
+          <p class="author-kicker mono">DIBUAT OLEH</p>
+          <p class="author-name">Hafiz Pratama</p>
+          <p class="author-role">Developer independen RUNTRACK · Android Native &amp; Open Source</p>
+        </div>
+        <div class="author-badges">
+          <a href="https://github.com/hafizarya326" target="_blank" rel="noopener noreferrer">
+            <img src="https://img.shields.io/badge/GitHub-hafizarya326-1C1C1A?style=for-the-badge&logo=github&logoColor=EDEAE4&labelColor=2E2E2B" alt="GitHub" />
+          </a>
+          <a href="https://instagram.com/hafizpratama326" target="_blank" rel="noopener noreferrer">
+            <img src="https://img.shields.io/badge/Instagram-hafizpratama326-1C1C1A?style=for-the-badge&logo=instagram&logoColor=EDEAE4&labelColor=2E2E2B" alt="Instagram" />
+          </a>
+          <a href="mailto:hafizpratama326@gmail.com">
+            <img src="https://img.shields.io/badge/Email-Get_in_touch-1C1C1A?style=for-the-badge&logo=gmail&logoColor=A3B18A&labelColor=2E2E2B" alt="Email" />
+          </a>
+        </div>
+      </div>
+
       <div class="footer-bottom">
         <div class="footer-meta mono">
-          <span>© 2026 RUNTRACK</span>
+          <span>© 2026 RUNTRACK · Hafiz Pratama</span>
           <span aria-hidden="true">·</span>
           <span>com.runtrack.app · v1.1.0 (Android 8.0+)</span>
         </div>
