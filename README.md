@@ -50,11 +50,11 @@ Aplikasi pelacak lari Android **offline-first** dan **privacy-first**. Seluruh d
 Dibuat oleh **Hafiz Pratama**:
 
 <a href="https://github.com/hafizarya326">
-  <img src="https://img.shields.io/badge/GitHub-hafizarya326-1C1C1A?style=for-the-badge&logo=github&logoColor=EDEAE4&labelColor=2E2E2B" alt="GitHub" />
+  <img src="https://img.shields.io/badge/GitHub-hafizarya326-0B0C0E?style=for-the-badge&logo=github&logoColor=F4F4F5&labelColor=24272E" alt="GitHub" />
 </a>
 <a href="https://instagram.com/hafizpratama326">
-  <img src="https://img.shields.io/badge/Instagram-hafizpratama326-1C1C1A?style=for-the-badge&logo=instagram&logoColor=EDEAE4&labelColor=2E2E2B" alt="Instagram" />
+  <img src="https://img.shields.io/badge/Instagram-hafizpratama326-0B0C0E?style=for-the-badge&logo=instagram&logoColor=FC4C02&labelColor=24272E" alt="Instagram" />
 </a>
 <a href="mailto:hafizpratama326@gmail.com">
-  <img src="https://img.shields.io/badge/Email-Get_in_touch-1C1C1A?style=for-the-badge&logo=gmail&logoColor=A3B18A&labelColor=2E2E2B" alt="Email" />
+  <img src="https://img.shields.io/badge/Email-Get_in_touch-0B0C0E?style=for-the-badge&logo=gmail&logoColor=38C98A&labelColor=24272E" alt="Email" />
 </a>
