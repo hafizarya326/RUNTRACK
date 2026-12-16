@@ -12,7 +12,7 @@ Aplikasi pelacak lari Android **offline-first** dan **privacy-first**. Seluruh d
 - **Cek Pembaruan Ringan:** Banner notifikasi update otomatis di Home dan tombol **Cek Pembaruan** di Pengaturan via `landing/version.json` (HTTPS read-only, senyap saat offline, tanpa backend dan tanpa izin install).
 - **Peta Pribadi & Fallback Offline:** Peta **OpenStreetMap (`osmdroid`)** mode gelap gratis tanpa API key yang terisolasi di `feature/map/` dengan cache privat aplikasi dan fallback pratinjau rute lokal otomatis saat offline.
 - **Export GPX 1.1 & Backup ZIP Lokal:** Ekspor satu aktivitas ke `.gpx` (1 `<trkseg>` per segmen jeda) dan Backup/Restore `.zip` penuh lewat Storage Access Framework (SAF) dengan validasi integritas SQLite serta rollback otomatis.
-- **Landing Page Unduh Statis:** Halaman unduh mobile-first di folder `landing/` (`HTML + CSS + minimal Vanilla JS`, siap deploy Vercel lewat `vercel.json`).
+- **Landing Page Unduh Statis:** Halaman unduh mobile-first di https://runtrack-v1.vercel.app/ (folder `landing/`, `HTML + CSS + minimal Vanilla JS`, deploy Vercel lewat `vercel.json`).
 
 ## Tech Stack
 

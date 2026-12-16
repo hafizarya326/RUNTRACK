@@ -1,6 +1,6 @@
 {
   "latestVersionCode": 4,
   "latestVersionName": "1.2.0",
-  "downloadPageUrl": "https://github.com/hafizarya326/RUNTRACK",
+  "downloadPageUrl": "https://runtrack-v1.vercel.app/",
   "notes": "Fitur baru Audio Cue tiap 1 km (suara TTS offline meski layar mati) dan Auto-Pause otomatis saat berhenti + lanjut otomatis saat bergerak kembali."
 }
