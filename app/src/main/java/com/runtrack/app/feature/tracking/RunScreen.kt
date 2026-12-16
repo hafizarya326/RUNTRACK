@@ -58,6 +58,8 @@ fun RunScreen(
     var hasRequestedNotificationOnce by rememberSaveable { mutableStateOf(false) }
     var showFinishDialog by rememberSaveable { mutableStateOf(false) }
     var showDiscardDialog by rememberSaveable { mutableStateOf(false) }
+    var isCountingDown by rememberSaveable { mutableStateOf(false) }
+    var isScreenLocked by rememberSaveable { mutableStateOf(false) }
 
     fun refreshDeviceState() {
         hasFinePermission = LocationUtils.hasFineLocationPermission(context)
@@ -120,6 +122,11 @@ fun RunScreen(
     }
 
     LaunchedEffect(tracking.status, tracking.finishedRunId) {
+        if (!tracking.isActiveSession) {
+            isScreenLocked = false
+        } else {
+            isCountingDown = false
+        }
         val finishedId = tracking.finishedRunId
         if (tracking.status == TrackingSessionStatus.FINISHED && finishedId != null) {
             onOpenSummary(finishedId)
@@ -154,6 +161,14 @@ fun RunScreen(
 
         TrackingErrorBanner(error = tracking.error)
 
+        val blockerReason = when {
+            hasApproxOnly -> RunBlockerReason.APPROXIMATE_ONLY
+            isPermanentlyDenied -> RunBlockerReason.PERMANENTLY_DENIED
+            !hasFinePermission -> RunBlockerReason.MISSING_PERMISSION
+            !isGpsEnabled -> RunBlockerReason.GPS_DISABLED
+            else -> null
+        }
+
         when {
             tracking.status == TrackingSessionStatus.FINISHED -> {
                 FinishedTrackingCard(
@@ -162,12 +177,11 @@ fun RunScreen(
                 )
             }
             tracking.isActiveSession -> {
-                GpsSignalBanner(
-                    signalStrength = uiState.activeSignalStrength,
-                    accuracyMeters = uiState.activeAccuracyMeters
-                )
+                GpsSignalBanner(uiState.activeSignalStrength, uiState.activeAccuracyMeters)
                 LiveTrackingDashboard(
                     state = tracking,
+                    isScreenLocked = isScreenLocked,
+                    onToggleLock = { isScreenLocked = it },
                     onPauseClick = { viewModel.pauseRun(context) },
                     onResumeClick = {
                         refreshDeviceState()
@@ -177,46 +191,34 @@ fun RunScreen(
                     onDiscardClick = { showDiscardDialog = true }
                 )
             }
-            hasApproxOnly -> RunBlockerCard(
-                reason = RunBlockerReason.APPROXIMATE_ONLY,
+            blockerReason != null -> RunBlockerCard(
+                reason = blockerReason,
                 onRequestLocation = requestLocationPermissions,
                 onOpenAppSettings = { LocationUtils.openAppSettings(context) },
                 onOpenLocationSettings = { LocationUtils.openLocationSettings(context) }
             )
-            isPermanentlyDenied -> RunBlockerCard(
-                reason = RunBlockerReason.PERMANENTLY_DENIED,
-                onRequestLocation = requestLocationPermissions,
-                onOpenAppSettings = { LocationUtils.openAppSettings(context) },
-                onOpenLocationSettings = { LocationUtils.openLocationSettings(context) }
-            )
-            !hasFinePermission -> RunBlockerCard(
-                reason = RunBlockerReason.MISSING_PERMISSION,
-                onRequestLocation = requestLocationPermissions,
-                onOpenAppSettings = { LocationUtils.openAppSettings(context) },
-                onOpenLocationSettings = { LocationUtils.openLocationSettings(context) }
-            )
-            !isGpsEnabled -> RunBlockerCard(
-                reason = RunBlockerReason.GPS_DISABLED,
-                onRequestLocation = requestLocationPermissions,
-                onOpenAppSettings = { LocationUtils.openAppSettings(context) },
-                onOpenLocationSettings = { LocationUtils.openLocationSettings(context) }
+            isCountingDown -> RunCountdownCard(
+                audioCueEnabled = uiState.audioCueEnabled,
+                onCountdownComplete = {
+                    isCountingDown = false
+                    refreshDeviceState()
+                    if (LocationUtils.hasFineLocationPermission(context) && LocationUtils.isLocationEnabled(context)) {
+                        viewModel.startRun(context)
+                    }
+                },
+                onCancel = { isCountingDown = false }
             )
             else -> {
-                GpsSignalBanner(
-                    signalStrength = uiState.activeSignalStrength,
-                    accuracyMeters = uiState.activeAccuracyMeters
-                )
+                GpsSignalBanner(uiState.activeSignalStrength, uiState.activeAccuracyMeters)
                 RunPrepCard(
-                    signalStrength = uiState.activeSignalStrength,
-                    intervalSeconds = uiState.configuredIntervalSeconds,
-                    audioCueEnabled = uiState.audioCueEnabled,
-                    autoPauseEnabled = uiState.autoPauseEnabled,
+                    uiState = uiState,
+                    onSelectTargetType = viewModel::selectTargetType,
+                    onSelectTarget = viewModel::updateSelectedTarget,
+                    onAdjustTargetStep = viewModel::adjustSelectedTarget,
                     onStartClick = {
                         refreshDeviceState()
-                        if (LocationUtils.hasFineLocationPermission(context) &&
-                            LocationUtils.isLocationEnabled(context)
-                        ) {
-                            viewModel.startRun(context)
+                        if (LocationUtils.hasFineLocationPermission(context) && LocationUtils.isLocationEnabled(context)) {
+                            if (uiState.countdownEnabled) isCountingDown = true else viewModel.startRun(context)
                         }
                     }
                 )

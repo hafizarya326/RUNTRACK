@@ -50,7 +50,8 @@ class SettingsDataStore(
                 weightKg = storedWeight,
                 gpsIntervalSeconds = validInterval,
                 audioCueEnabled = prefs[KEY_AUDIO_CUE_ENABLED] ?: UserSettings.DEFAULT_AUDIO_CUE_ENABLED,
-                autoPauseEnabled = prefs[KEY_AUTO_PAUSE_ENABLED] ?: UserSettings.DEFAULT_AUTO_PAUSE_ENABLED
+                autoPauseEnabled = prefs[KEY_AUTO_PAUSE_ENABLED] ?: UserSettings.DEFAULT_AUTO_PAUSE_ENABLED,
+                countdownEnabled = prefs[KEY_COUNTDOWN_ENABLED] ?: UserSettings.DEFAULT_COUNTDOWN_ENABLED
             )
         }
 
@@ -70,6 +71,7 @@ class SettingsDataStore(
             prefs[KEY_GPS_INTERVAL_SECONDS] = validInterval
             prefs[KEY_AUDIO_CUE_ENABLED] = settings.audioCueEnabled
             prefs[KEY_AUTO_PAUSE_ENABLED] = settings.autoPauseEnabled
+            prefs[KEY_COUNTDOWN_ENABLED] = settings.countdownEnabled
             if (validWeight != null) {
                 prefs[KEY_WEIGHT_KG] = validWeight
             } else {
@@ -84,5 +86,6 @@ class SettingsDataStore(
         private val KEY_GPS_INTERVAL_SECONDS = intPreferencesKey("gps_interval_seconds")
         private val KEY_AUDIO_CUE_ENABLED = booleanPreferencesKey("audio_cue_enabled")
         private val KEY_AUTO_PAUSE_ENABLED = booleanPreferencesKey("auto_pause_enabled")
+        private val KEY_COUNTDOWN_ENABLED = booleanPreferencesKey("countdown_enabled")
     }
 }

@@ -1,6 +1,6 @@
 {
-  "latestVersionCode": 4,
-  "latestVersionName": "1.2.0",
+  "latestVersionCode": 5,
+  "latestVersionName": "1.3.0",
   "downloadPageUrl": "https://runtrack-v1.vercel.app/",
-  "notes": "Fitur baru Audio Cue tiap 1 km (suara TTS offline meski layar mati) dan Auto-Pause otomatis saat berhenti + lanjut otomatis saat bergerak kembali."
+  "notes": "Fitur baru Target Lari & Pacer suara (jarak/waktu/pace), Countdown 3-2-1 sebelum mulai, dan Run Lock (kunci layar tahan 1,2 detik anti salah pencet)."
 }

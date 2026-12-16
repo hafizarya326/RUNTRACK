@@ -16,11 +16,14 @@ import com.runtrack.app.core.location.LocationClientException
 import com.runtrack.app.core.location.LocationUtils
 import com.runtrack.app.core.util.KilometerCueFormatter
 import com.runtrack.app.domain.model.RunStatus
+import com.runtrack.app.domain.model.RunTarget
+import com.runtrack.app.domain.model.RunTargetType
 import com.runtrack.app.domain.model.TrackPoint
 import com.runtrack.app.domain.model.UserSettings
 import com.runtrack.app.domain.repository.RunRepository
 import com.runtrack.app.domain.usecase.AutoPauseDecision
 import com.runtrack.app.domain.usecase.AutoPauseDetector
+import com.runtrack.app.domain.usecase.RunTargetEvaluator
 import com.runtrack.app.domain.usecase.SaveRun
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -66,6 +69,7 @@ class TrackingService : Service() {
     private var autoPauseEnabled: Boolean = UserSettings.DEFAULT_AUTO_PAUSE_ENABLED
     private var lastAnnouncedKm: Int = 0
     private var durationAtLastKmSeconds: Long = 0L
+    private var targetReachedAnnounced: Boolean = false
 
     override fun onCreate() {
         super.onCreate()
@@ -81,7 +85,7 @@ class TrackingService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
-            ACTION_START -> handleStart()
+            ACTION_START -> handleStart(extractTargetFromIntent(intent))
             ACTION_RESUME_RECOVERED -> {
                 val runId = intent.getLongExtra(EXTRA_RUN_ID, INVALID_RUN_ID)
                 if (runId > 0L) handleResumeRecovered(runId) else stopTrackingService()
@@ -99,11 +103,14 @@ class TrackingService : Service() {
         return START_NOT_STICKY
     }
 
-    private fun handleStart() {
+    private fun handleStart(target: RunTarget = RunTarget.none()) {
         if (sessionMachine.state.isActiveSession) return
         if (!verifyLocationPrerequisites()) return
 
-        val initialState = sessionMachine.start(UserSettings.DEFAULT_GPS_INTERVAL_SECONDS)
+        val initialState = sessionMachine.start(
+            gpsIntervalSeconds = UserSettings.DEFAULT_GPS_INTERVAL_SECONDS,
+            target = target
+        )
         publishState(initialState)
         if (!startForegroundSafely(initialState)) {
             publishState(sessionMachine.reset().copy(error = TrackingError.FOREGROUND_START_FAILED))
@@ -140,7 +147,11 @@ class TrackingService : Service() {
             applyTrackingAssistSettings(userSettings)
             lastAnnouncedKm = 0
             durationAtLastKmSeconds = 0L
+            targetReachedAnnounced = false
             autoPauseDetector.reset()
+            if (audioCueEnabled) {
+                audioCueAnnouncer?.speak(getString(R.string.audio_cue_run_started))
+            }
 
             publishState(updatedState)
             TrackingNotification.notifySafely(this@TrackingService, updatedState)
@@ -196,6 +207,7 @@ class TrackingService : Service() {
             applyTrackingAssistSettings(settings)
             lastAnnouncedKm = KilometerCueFormatter.completedKilometers(restoredState.distanceMeters)
             durationAtLastKmSeconds = restoredState.durationSeconds
+            targetReachedAnnounced = false
             autoPauseDetector.reset()
 
             publishState(restoredState)
@@ -376,6 +388,7 @@ class TrackingService : Service() {
                 val ticked = sessionMachine.tick()
                 publishState(ticked)
                 TrackingNotification.notifySafely(this@TrackingService, ticked)
+                maybeAnnounceDurationTargetReached(ticked)
 
                 val elapsedSinceFlush = SystemClock.elapsedRealtime() - lastFlushElapsedMs
                 if (elapsedSinceFlush >= BATCH_MAX_INTERVAL_MS) {
@@ -445,7 +458,7 @@ class TrackingService : Service() {
                     val accepted = outcome.acceptedPoint
                     if (accepted != null) {
                         pendingPointsBuffer.add(accepted)
-                        maybeAnnounceKilometer(outcome.state)
+                        maybeAnnounceKilometerAndDistanceTarget(outcome.state)
                         val elapsedSinceFlush = nowElapsedMs - lastFlushElapsedMs
                         if (pendingPointsBuffer.size >= BATCH_MAX_POINTS ||
                             elapsedSinceFlush >= BATCH_MAX_INTERVAL_MS
@@ -502,26 +515,78 @@ class TrackingService : Service() {
         }
     }
 
-    private fun maybeAnnounceKilometer(state: TrackingState) {
+    private fun maybeAnnounceKilometerAndDistanceTarget(state: TrackingState) {
         val completedKm = KilometerCueFormatter.completedKilometers(state.distanceMeters)
-        if (completedKm <= lastAnnouncedKm) return
+        val crossedKm = completedKm > lastAnnouncedKm
+        val target = state.activeTarget
+        val distanceTargetReachedNow = target.type == RunTargetType.DISTANCE_KM &&
+            target.isActive &&
+            !targetReachedAnnounced &&
+            state.distanceMeters >= target.distanceMeters
 
-        val crossed = completedKm - lastAnnouncedKm
-        val splitPaceSeconds = KilometerCueFormatter.computeSplitPaceSeconds(
-            currentDurationSeconds = state.durationSeconds,
-            durationAtLastKmSeconds = durationAtLastKmSeconds,
-            crossedKilometers = crossed
-        )
-        lastAnnouncedKm = completedKm
-        durationAtLastKmSeconds = state.durationSeconds
+        if (distanceTargetReachedNow) {
+            targetReachedAnnounced = true
+            val marked = sessionMachine.markTargetReached()
+            publishState(marked)
+        }
 
+        if (crossedKm) {
+            val crossed = completedKm - lastAnnouncedKm
+            val splitPaceSeconds = KilometerCueFormatter.computeSplitPaceSeconds(
+                currentDurationSeconds = state.durationSeconds,
+                durationAtLastKmSeconds = durationAtLastKmSeconds,
+                crossedKilometers = crossed
+            )
+            lastAnnouncedKm = completedKm
+            durationAtLastKmSeconds = state.durationSeconds
+
+            if (!audioCueEnabled) return
+            val paceDelta = if (target.type == RunTargetType.PACE_SECONDS_PER_KM && target.isActive) {
+                RunTargetEvaluator.computePaceDeltaSeconds(splitPaceSeconds, target.paceSecondsPerKm)
+            } else {
+                null
+            }
+            val message = KilometerCueFormatter.formatSplitAnnouncement(
+                completedKm = completedKm,
+                totalDurationSeconds = state.durationSeconds,
+                splitPaceSeconds = splitPaceSeconds,
+                paceDeltaSeconds = paceDelta,
+                distanceTargetReachedMeters = if (distanceTargetReachedNow) target.distanceMeters else null
+            )
+            audioCueAnnouncer?.speak(message)
+        } else if (distanceTargetReachedNow && audioCueEnabled) {
+            val message = KilometerCueFormatter.formatDistanceTargetReachedAnnouncement(
+                targetDistanceMeters = target.distanceMeters,
+                totalDurationSeconds = state.durationSeconds
+            )
+            audioCueAnnouncer?.speak(message)
+        }
+    }
+
+    private fun maybeAnnounceDurationTargetReached(state: TrackingState) {
+        val target = state.activeTarget
+        if (target.type != RunTargetType.DURATION_MINUTES || !target.isActive || targetReachedAnnounced) return
+        if (state.durationSeconds < target.durationSeconds) return
+
+        targetReachedAnnounced = true
+        val marked = sessionMachine.markTargetReached()
+        publishState(marked)
         if (!audioCueEnabled) return
-        val message = KilometerCueFormatter.formatSplitAnnouncement(
-            completedKm = completedKm,
-            totalDurationSeconds = state.durationSeconds,
-            splitPaceSeconds = splitPaceSeconds
+        val message = KilometerCueFormatter.formatDurationTargetReachedAnnouncement(
+            targetDurationSeconds = target.durationSeconds,
+            currentDistanceMeters = state.distanceMeters
         )
         audioCueAnnouncer?.speak(message)
+    }
+
+    private fun extractTargetFromIntent(intent: Intent?): RunTarget {
+        if (intent == null) return RunTarget.none()
+        return RunTarget.fromRaw(
+            typeName = intent.getStringExtra(EXTRA_TARGET_TYPE),
+            distanceMeters = intent.getDoubleExtra(EXTRA_TARGET_DISTANCE_METERS, 0.0),
+            durationSeconds = intent.getLongExtra(EXTRA_TARGET_DURATION_SECONDS, 0L),
+            paceSecondsPerKm = intent.getIntExtra(EXTRA_TARGET_PACE_SECONDS_PER_KM, 0)
+        )
     }
 
     private suspend fun flushPendingToDatabase(
@@ -624,6 +689,7 @@ class TrackingService : Service() {
         releaseWakeLock()
         releaseAudioCueAnnouncer()
         autoPauseDetector.reset()
+        targetReachedAnnounced = false
         if (isForegroundStarted) {
             ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
             isForegroundStarted = false
@@ -685,6 +751,10 @@ class TrackingService : Service() {
         const val ACTION_FINISH = "com.runtrack.app.action.TRACKING_FINISH"
         const val ACTION_DISCARD = "com.runtrack.app.action.TRACKING_DISCARD"
         const val EXTRA_RUN_ID = "extra_run_id"
+        const val EXTRA_TARGET_TYPE = "extra_target_type"
+        const val EXTRA_TARGET_DISTANCE_METERS = "extra_target_distance_meters"
+        const val EXTRA_TARGET_DURATION_SECONDS = "extra_target_duration_seconds"
+        const val EXTRA_TARGET_PACE_SECONDS_PER_KM = "extra_target_pace_seconds_per_km"
 
         private const val INVALID_RUN_ID = -1L
         private const val TIMER_TICK_MS = 1_000L
@@ -694,9 +764,15 @@ class TrackingService : Service() {
         private const val MAX_WAKELOCK_TIMEOUT_MS = 6L * 60L * 60L * 1_000L
         private const val WAKELOCK_TAG = "RUNTRACK:TrackingServiceWakeLock"
 
-        fun startTracking(context: Context) {
+        fun startTracking(context: Context, target: RunTarget = RunTarget.none()) {
             val intent = Intent(context, TrackingService::class.java).apply {
                 action = ACTION_START
+                if (target.isActive) {
+                    putExtra(EXTRA_TARGET_TYPE, target.type.name)
+                    putExtra(EXTRA_TARGET_DISTANCE_METERS, target.distanceMeters)
+                    putExtra(EXTRA_TARGET_DURATION_SECONDS, target.durationSeconds)
+                    putExtra(EXTRA_TARGET_PACE_SECONDS_PER_KM, target.paceSecondsPerKm)
+                }
             }
             ContextCompat.startForegroundService(context, intent)
         }

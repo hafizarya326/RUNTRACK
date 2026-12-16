@@ -190,9 +190,10 @@ fun SettingsScreen(
                     showMessage(context.getString(R.string.settings_weight_saved))
                 }
             },
-            onSelectGpsInterval = { viewModel.updateGpsIntervalSeconds(it) },
-            onAudioCueChange = { viewModel.updateAudioCueEnabled(it) },
-            onAutoPauseChange = { viewModel.updateAutoPauseEnabled(it) },
+            onSelectGpsInterval = viewModel::updateGpsIntervalSeconds,
+            onAudioCueChange = viewModel::updateAudioCueEnabled,
+            onAutoPauseChange = viewModel::updateAutoPauseEnabled,
+            onCountdownChange = viewModel::updateCountdownEnabled,
             onOpenBatterySettings = { LocationUtils.openBatteryOptimizationSettings(context) },
             onExportGpxClick = {
                 if (uiState.finishedRuns.isEmpty()) showMessage(context.getString(R.string.gpx_picker_empty))

@@ -4,6 +4,7 @@ import android.os.SystemClock
 import com.runtrack.app.core.location.GpsSignalStrength
 import com.runtrack.app.core.location.LocationSample
 import com.runtrack.app.core.location.LocationUtils
+import com.runtrack.app.domain.model.RunTarget
 import com.runtrack.app.domain.model.TrackPoint
 import com.runtrack.app.domain.model.UserSettings
 import com.runtrack.app.domain.usecase.CalculateDistance
@@ -56,6 +57,8 @@ data class TrackingState(
     val gpsSignalStrength: GpsSignalStrength = GpsSignalStrength.UNAVAILABLE,
     val gpsIntervalSeconds: Int = UserSettings.DEFAULT_GPS_INTERVAL_SECONDS,
     val isAutoPaused: Boolean = false,
+    val activeTarget: RunTarget = RunTarget.none(),
+    val isTargetReached: Boolean = false,
     val error: TrackingError = TrackingError.NONE
 ) {
     val isActiveSession: Boolean
@@ -100,7 +103,8 @@ class TrackingSessionMachine(
     fun start(
         gpsIntervalSeconds: Int,
         weightKg: Double? = null,
-        runId: Long? = null
+        runId: Long? = null,
+        target: RunTarget = RunTarget.none()
     ): TrackingState {
         accumulatedActiveMs = 0L
         activeSegmentStartElapsedMs = elapsedRealtimeProvider()
@@ -108,6 +112,7 @@ class TrackingSessionMachine(
         totalDistanceMeters = 0.0
         filteredOutCount = 0
         validPoints.clear()
+        val sanitizedTarget = if (target.isActive) target else RunTarget.none()
 
         currentState = TrackingState(
             status = TrackingSessionStatus.RUNNING,
@@ -132,8 +137,16 @@ class TrackingSessionMachine(
             gpsSignalStrength = GpsSignalStrength.UNAVAILABLE,
             gpsIntervalSeconds = gpsIntervalSeconds,
             isAutoPaused = false,
+            activeTarget = sanitizedTarget,
+            isTargetReached = false,
             error = TrackingError.NONE
         )
+        return currentState
+    }
+
+    fun markTargetReached(): TrackingState {
+        if (!currentState.activeTarget.isActive || currentState.isTargetReached) return currentState
+        currentState = currentState.copy(isTargetReached = true)
         return currentState
     }
 

@@ -58,4 +58,52 @@ class KilometerCueFormatterTest {
             )
         )
     }
+
+    @Test
+    fun formatSplitAnnouncement_appendsPacerDeltaAndTargetReachedCleanly() {
+        val faster = KilometerCueFormatter.formatSplitAnnouncement(
+            completedKm = 2,
+            totalDurationSeconds = 644L,
+            splitPaceSeconds = 322L,
+            paceDeltaSeconds = -8
+        )
+        assertEquals(
+            "Kilometer 2 selesai. Total waktu 10 menit 44 detik. Pace kilometer ini 5 menit 22 detik per kilometer. Lebih cepat 8 detik dari target.",
+            faster
+        )
+
+        val slower = KilometerCueFormatter.formatSplitAnnouncement(
+            completedKm = 3,
+            totalDurationSeconds = 1_000L,
+            splitPaceSeconds = 345L,
+            paceDeltaSeconds = 15
+        )
+        assertEquals(
+            "Kilometer 3 selesai. Total waktu 16 menit 40 detik. Pace kilometer ini 5 menit 45 detik per kilometer. Lebih lambat 15 detik dari target.",
+            slower
+        )
+
+        val mergedDistanceTarget = KilometerCueFormatter.formatSplitAnnouncement(
+            completedKm = 5,
+            totalDurationSeconds = 1_500L,
+            splitPaceSeconds = 300L,
+            distanceTargetReachedMeters = 5_000.0
+        )
+        assertEquals(
+            "Target jarak 5 kilometer tercapai. Total waktu 25 menit. Pace kilometer ini 5 menit per kilometer.",
+            mergedDistanceTarget
+        )
+    }
+
+    @Test
+    fun formatTargetReachedAnnouncements_handleDecimalKilometersAndMinutes() {
+        assertEquals(
+            "Target jarak 21 koma 1 kilometer tercapai. Total waktu 1 jam 55 menit.",
+            KilometerCueFormatter.formatDistanceTargetReachedAnnouncement(21_100.0, 6_900L)
+        )
+        assertEquals(
+            "Target waktu 30 menit tercapai. Jarak tempuh 5 koma 4 kilometer.",
+            KilometerCueFormatter.formatDurationTargetReachedAnnouncement(1_800L, 5_420.0)
+        )
+    }
 }

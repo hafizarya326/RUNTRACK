@@ -118,6 +118,13 @@ class ProfileViewModel(
         }
     }
 
+    fun updateCountdownEnabled(enabled: Boolean) {
+        val current = uiState.value.settings
+        viewModelScope.launch {
+            runRepository.updateUserSettings(current.copy(countdownEnabled = enabled))
+        }
+    }
+
     fun suggestedGpxFileName(run: RunSession): String = gpxExporter.suggestedFileName(run)
 
     fun suggestedBackupFileName(): String = backupManager.suggestedBackupFileName()

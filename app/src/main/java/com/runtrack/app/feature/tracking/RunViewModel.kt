@@ -9,6 +9,8 @@ import com.runtrack.app.core.location.LocationClient
 import com.runtrack.app.core.location.LocationSample
 import com.runtrack.app.core.location.LocationUtils
 import com.runtrack.app.domain.model.RunSession
+import com.runtrack.app.domain.model.RunTarget
+import com.runtrack.app.domain.model.RunTargetType
 import com.runtrack.app.domain.model.UserSettings
 import com.runtrack.app.domain.repository.RunRepository
 import com.runtrack.app.domain.usecase.SaveRun
@@ -35,6 +37,8 @@ data class RunUiState(
     val configuredIntervalSeconds: Int = UserSettings.DEFAULT_GPS_INTERVAL_SECONDS,
     val audioCueEnabled: Boolean = UserSettings.DEFAULT_AUDIO_CUE_ENABLED,
     val autoPauseEnabled: Boolean = UserSettings.DEFAULT_AUTO_PAUSE_ENABLED,
+    val countdownEnabled: Boolean = UserSettings.DEFAULT_COUNTDOWN_ENABLED,
+    val selectedTarget: RunTarget = RunTarget.none(),
     val previewSample: LocationSample? = null,
     val previewSignalStrength: GpsSignalStrength = GpsSignalStrength.UNAVAILABLE
 ) {
@@ -65,18 +69,22 @@ class RunViewModel(
 ) : ViewModel() {
 
     private val previewSampleFlow = MutableStateFlow<LocationSample?>(null)
+    private val selectedTargetFlow = MutableStateFlow(RunTarget.none())
     private var warmupJob: Job? = null
 
     val uiState: StateFlow<RunUiState> = combine(
         trackingStateHolder.state,
         runRepository.observeUserSettings(),
-        previewSampleFlow
-    ) { trackingState, settings, preview ->
+        previewSampleFlow,
+        selectedTargetFlow
+    ) { trackingState, settings, preview, target ->
         RunUiState(
             tracking = trackingState,
             configuredIntervalSeconds = settings.gpsIntervalSeconds,
             audioCueEnabled = settings.audioCueEnabled,
             autoPauseEnabled = settings.autoPauseEnabled,
+            countdownEnabled = settings.countdownEnabled,
+            selectedTarget = target,
             previewSample = preview,
             previewSignalStrength = LocationUtils.classifySignal(preview?.accuracy)
         )
@@ -124,9 +132,45 @@ class RunViewModel(
         warmupJob = null
     }
 
+    fun selectTargetType(type: RunTargetType) {
+        val current = selectedTargetFlow.value
+        selectedTargetFlow.value = when (type) {
+            RunTargetType.NONE -> RunTarget.none()
+            RunTargetType.DISTANCE_KM -> if (current.type == RunTargetType.DISTANCE_KM) current else RunTarget.distanceKm(5.0)
+            RunTargetType.DURATION_MINUTES -> if (current.type == RunTargetType.DURATION_MINUTES) current else RunTarget.durationMinutes(30)
+            RunTargetType.PACE_SECONDS_PER_KM -> if (current.type == RunTargetType.PACE_SECONDS_PER_KM) current else RunTarget.pace(RunTarget.DEFAULT_PACE_SECONDS_PER_KM)
+        }
+    }
+
+    fun updateSelectedTarget(target: RunTarget) {
+        selectedTargetFlow.value = target
+    }
+
+    fun adjustSelectedTarget(direction: Int) {
+        val current = selectedTargetFlow.value
+        selectedTargetFlow.value = when (current.type) {
+            RunTargetType.NONE -> current
+            RunTargetType.DISTANCE_KM -> {
+                val nextMeters = (current.distanceMeters + direction * RunTarget.DISTANCE_STEP_METERS)
+                    .coerceIn(RunTarget.MIN_DISTANCE_METERS, RunTarget.MAX_DISTANCE_METERS)
+                current.copy(distanceMeters = nextMeters)
+            }
+            RunTargetType.DURATION_MINUTES -> {
+                val nextSeconds = (current.durationSeconds + direction * RunTarget.DURATION_STEP_SECONDS)
+                    .coerceIn(RunTarget.MIN_DURATION_SECONDS, RunTarget.MAX_DURATION_SECONDS)
+                current.copy(durationSeconds = nextSeconds)
+            }
+            RunTargetType.PACE_SECONDS_PER_KM -> {
+                val nextPace = (current.paceSecondsPerKm + direction * RunTarget.PACE_STEP_SECONDS)
+                    .coerceIn(RunTarget.MIN_PACE_SECONDS_PER_KM, RunTarget.MAX_PACE_SECONDS_PER_KM)
+                current.copy(paceSecondsPerKm = nextPace)
+            }
+        }
+    }
+
     fun startRun(context: Context) {
         stopGpsWarmupPreview()
-        TrackingService.startTracking(context)
+        TrackingService.startTracking(context, selectedTargetFlow.value)
     }
 
     fun resumeRecoveredRun(context: Context, runId: Long) {

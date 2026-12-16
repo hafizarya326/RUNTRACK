@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">RUNTRACK</string>
     <string name="app_tagline">Pelacak Lari Pribadi Offline</string>
-    <string name="app_version_label">Versi 1.2.0</string>
+    <string name="app_version_label">Versi 1.3.0</string>
 
     <!-- Bottom Navigation (5 menu terkunci sesuai ATURAN.md) -->
     <string name="nav_home">Home</string>
@@ -179,6 +179,8 @@
     <string name="settings_audio_cue_desc">Bacakan jarak, waktu total, dan pace per km lewat suara TTS offline saat layar mati.</string>
     <string name="settings_auto_pause_title">Auto-Pause Saat Berhenti</string>
     <string name="settings_auto_pause_desc">Jeda timer otomatis setelah berhenti 5 detik dan lanjut otomatis saat mulai bergerak lagi.</string>
+    <string name="settings_countdown_title">Countdown 3-2-1 Sebelum Mulai</string>
+    <string name="settings_countdown_desc">Beri jeda 3 detik saat menekan Mulai Lari agar sempat memasukkan HP ke saku atau armband.</string>
     <string name="settings_battery_title">Pengecualian Optimasi Baterai</string>
     <string name="settings_battery_desc">Penting untuk HP Xiaomi (MIUI/HyperOS), Oppo, Vivo, dan Realme agar tracking tetap jalan saat layar mati. Atur RUNTRACK ke \"Tanpa batasan\" di pengaturan baterai HP.</string>
     <string name="settings_battery_action">Buka Setelan Baterai</string>
@@ -202,8 +204,37 @@
     <string name="tracking_auto_paused_hint">Berhenti terdeteksi — timer dijeda otomatis dan akan lanjut saat Anda bergerak kembali.</string>
     <string name="tracking_chip_audio_cue">Audio 1 km</string>
     <string name="tracking_chip_auto_pause">Auto-Pause</string>
+    <string name="tracking_chip_countdown">3-2-1</string>
+    <string name="audio_cue_run_started">Mulai berlari.</string>
     <string name="audio_cue_auto_paused">Pelacakan dijeda otomatis.</string>
     <string name="audio_cue_auto_resumed">Pelacakan dilanjutkan.</string>
+
+    <!-- Target Lari, Pacer, Countdown 3-2-1 & Run Lock (v1.3.0) -->
+    <string name="target_section_title">Target Lari (Opsional)</string>
+    <string name="target_type_none">Bebas</string>
+    <string name="target_type_distance">Jarak</string>
+    <string name="target_type_duration">Waktu</string>
+    <string name="target_type_pace">Pacer</string>
+    <string name="target_unit_min">mnt</string>
+    <string name="target_unit_pace">/km</string>
+    <string name="target_decrease_cd">Kurangi target</string>
+    <string name="target_increase_cd">Tambah target</string>
+    <string name="target_banner_distance">TARGET JARAK · %1$s km</string>
+    <string name="target_banner_duration">TARGET WAKTU · %1$s</string>
+    <string name="target_banner_pace">TARGET PACER · %1$s</string>
+    <string name="target_remaining_distance">Sisa %1$s km lagi</string>
+    <string name="target_remaining_duration">Sisa %1$s lagi</string>
+    <string name="target_reached_badge">TARGET TERCAPAI</string>
+    <string name="target_pace_waiting">Menunggu pace stabil…</string>
+    <string name="target_pace_on_target">Sesuai target pace</string>
+    <string name="target_pace_ahead">Lebih cepat %1$s dari target</string>
+    <string name="target_pace_behind">Lebih lambat %1$s dari target</string>
+    <string name="countdown_title">BERSIAP MULAI LARI</string>
+    <string name="countdown_subtitle">Masukkan HP ke saku atau armband…</string>
+    <string name="countdown_cancel">Batal</string>
+    <string name="run_lock_action">Kunci Layar</string>
+    <string name="run_lock_active_badge">LAYAR TERKUNCI</string>
+    <string name="run_lock_hold_hint">Tahan 1,2 detik untuk buka kontrol</string>
 
     <string name="tracking_action_start">Mulai Lari</string>
     <string name="tracking_action_pause">Jeda</string>

@@ -198,4 +198,19 @@ class TrackingSessionMachineTest {
         assertFalse(resumed.isAutoPaused)
         assertEquals(1, resumed.segmentIndex)
     }
+
+    @Test
+    fun activeTarget_preservedOnStartAndMarkedReached() {
+        val machine = TrackingSessionMachine(
+            elapsedRealtimeProvider = { 1_000L },
+            wallClockProvider = { 1_700_000_000_000L }
+        )
+        val target = com.runtrack.app.domain.model.RunTarget.distanceKm(5.0)
+        val started = machine.start(gpsIntervalSeconds = 1, target = target)
+        assertEquals(target, started.activeTarget)
+        assertFalse(started.isTargetReached)
+
+        val reached = machine.markTargetReached()
+        assertTrue(reached.isTargetReached)
+    }
 }

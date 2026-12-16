@@ -1,11 +1,12 @@
-# RUNTRACK (v1.2.0)
+# RUNTRACK (v1.3.0)
 
 Aplikasi pelacak lari Android **offline-first** dan **privacy-first**. Seluruh data lari, koordinat GPS, dan pengaturan tersimpan lokal di perangkat — tanpa akun, tanpa iklan, tanpa langganan, dan tanpa server.
 
 ## Fitur Utama
 
 - **Pelacakan GPS Tahan Layar Mati:** Foreground Service (`location`) dengan `FusedLocationProviderClient`, filter akurasi (`<= 25 m`), batas kecepatan (`<= 10 m/s`), anti-jitter, dan pemisahan segmen saat jeda (`segmentIndex`).
-- **Audio Cue Tiap 1 km & Auto-Pause (Baru di v1.2.0):** Pengumuman suara 100% offline (`TextToSpeech` Bahasa Indonesia dengan *audio ducking* musik) setiap kelipatan 1 km meski layar mati, serta *Auto-Pause* otomatis saat berhenti ≥ 5 detik dan *Auto-Resume* ke segmen GPS baru tanpa lonjakan jarak.
+- **Target Lari & Pacer Suara + Countdown 3-2-1 & Run Lock (Baru di v1.3.0):** Pilih target jarak, waktu, atau pace sebelum start dengan *progress bar* realtime dan umpan balik pacer TTS tiap 1 km, hitung mundur 3-2-1 bersuara, serta kunci layar (*Run Lock*, tahan 1,2 detik untuk membuka) agar aman dari salah pencet saat lari.
+- **Audio Cue Tiap 1 km & Auto-Pause:** Pengumuman suara 100% offline (`TextToSpeech` Bahasa Indonesia dengan *audio ducking* musik) setiap kelipatan 1 km meski layar mati, serta *Auto-Pause* otomatis saat berhenti ≥ 5 detik dan *Auto-Resume* ke segmen GPS baru tanpa lonjakan jarak.
 - **Penyimpanan Lokal Aman:** Room SQLite (skema v1 terkunci, WAL mode) dengan penulisan titik GPS bertahap dan pemulihan sesi otomatis (*Session Recovery*) bila aplikasi tertutup paksa.
 - **Analitik & Grafik Pace:** Grafik pace dan split per kilometer (Jetpack Compose Canvas murni), tren jarak mingguan & 6 bulan terakhir, serta Personal Records (1K, 5K, 10K, Lari Terjauh).
 - **Share Card PNG Transparan Tanpa Watermark:** Simpan & bagikan kartu statistik lari (jarak, pace, waktu, outline rute per segmen) dalam PNG transparan `1080×1920` atau `1080×1080` (atau latar hitam / foto galeri via Photo Picker) tanpa watermark, logo, maupun EXIF.
@@ -43,7 +44,7 @@ Aplikasi pelacak lari Android **offline-first** dan **privacy-first**. Seluruh d
 
 ## Struktur Proyek
 
-- `app/` — Source code aplikasi Android RUNTRACK (`core`, `data`, `domain`, `service`, `feature`, `export`) + 72 unit test.
+- `app/` — Source code aplikasi Android RUNTRACK (`core`, `data`, `domain`, `service`, `feature`, `export`) + 80 unit test.
 - `landing/` — Halaman statis unduh APK (`index.html`, `styles.css`, `app.js`).
 - `ATURAN.md`, `DISTRIBUSI_APK.md`, `PROMPT_SHARE_CARD.md`, & `PROGRESS.md` — Spesifikasi arsitektur dan log progres pengembangan.
 

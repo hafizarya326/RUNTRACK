@@ -415,7 +415,8 @@ class BackupManager(
             append("  \"weightKg\": ").append(weightToken).append(",\n")
             append("  \"gpsIntervalSeconds\": ").append(settings.gpsIntervalSeconds).append(",\n")
             append("  \"audioCueEnabled\": ").append(settings.audioCueEnabled).append(",\n")
-            append("  \"autoPauseEnabled\": ").append(settings.autoPauseEnabled).append("\n")
+            append("  \"autoPauseEnabled\": ").append(settings.autoPauseEnabled).append(",\n")
+            append("  \"countdownEnabled\": ").append(settings.countdownEnabled).append("\n")
             append("}\n")
         }
 
@@ -436,12 +437,15 @@ class BackupManager(
                 ?: UserSettings.DEFAULT_AUDIO_CUE_ENABLED
             val autoPauseEnabled = extractJsonBoolean(json, "autoPauseEnabled")
                 ?: UserSettings.DEFAULT_AUTO_PAUSE_ENABLED
+            val countdownEnabled = extractJsonBoolean(json, "countdownEnabled")
+                ?: UserSettings.DEFAULT_COUNTDOWN_ENABLED
             return UserSettings(
                 userName = userName.trim().take(UserSettings.MAX_USER_NAME_LENGTH),
                 weightKg = validWeight,
                 gpsIntervalSeconds = validInterval,
                 audioCueEnabled = audioCueEnabled,
-                autoPauseEnabled = autoPauseEnabled
+                autoPauseEnabled = autoPauseEnabled,
+                countdownEnabled = countdownEnabled
             )
         }
 

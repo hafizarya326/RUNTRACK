@@ -343,8 +343,10 @@ fun SettingsGpsIntervalCard(
 fun SettingsTrackingAssistCard(
     audioCueEnabled: Boolean,
     autoPauseEnabled: Boolean,
+    countdownEnabled: Boolean,
     onAudioCueChange: (Boolean) -> Unit,
     onAutoPauseChange: (Boolean) -> Unit,
+    onCountdownChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val switchColors = SwitchDefaults.colors(
@@ -422,6 +424,33 @@ fun SettingsTrackingAssistCard(
                 Switch(
                     checked = autoPauseEnabled,
                     onCheckedChange = onAutoPauseChange,
+                    colors = switchColors
+                )
+            }
+            HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outline)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Text(
+                        text = stringResource(id = R.string.settings_countdown_title),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = stringResource(id = R.string.settings_countdown_desc),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Switch(
+                    checked = countdownEnabled,
+                    onCheckedChange = onCountdownChange,
                     colors = switchColors
                 )
             }
@@ -816,6 +845,7 @@ fun SettingsSectionsContent(
     onSelectGpsInterval: (Int) -> Unit,
     onAudioCueChange: (Boolean) -> Unit,
     onAutoPauseChange: (Boolean) -> Unit,
+    onCountdownChange: (Boolean) -> Unit,
     onOpenBatterySettings: () -> Unit,
     onExportGpxClick: () -> Unit,
     onCreateBackupClick: () -> Unit,
@@ -864,8 +894,10 @@ fun SettingsSectionsContent(
         SettingsTrackingAssistCard(
             audioCueEnabled = settings.audioCueEnabled,
             autoPauseEnabled = settings.autoPauseEnabled,
+            countdownEnabled = settings.countdownEnabled,
             onAudioCueChange = onAudioCueChange,
-            onAutoPauseChange = onAutoPauseChange
+            onAutoPauseChange = onAutoPauseChange,
+            onCountdownChange = onCountdownChange
         )
         SettingsBatteryGuideCard(
             isIgnoringBatteryOptimizations = isIgnoringBatteryOptimizations,

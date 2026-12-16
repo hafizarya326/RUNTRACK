@@ -35,7 +35,8 @@ class BackupManagerTest {
             weightKg = 68.5,
             gpsIntervalSeconds = 2,
             audioCueEnabled = false,
-            autoPauseEnabled = true
+            autoPauseEnabled = true,
+            countdownEnabled = false
         )
 
         val serialized = BackupManager.serializeSettingsJson(original)
@@ -62,6 +63,7 @@ class BackupManagerTest {
         assertEquals(64.0, parsed?.weightKg)
         assertEquals(UserSettings.DEFAULT_AUDIO_CUE_ENABLED, parsed?.audioCueEnabled)
         assertEquals(UserSettings.DEFAULT_AUTO_PAUSE_ENABLED, parsed?.autoPauseEnabled)
+        assertEquals(UserSettings.DEFAULT_COUNTDOWN_ENABLED, parsed?.countdownEnabled)
     }
 
     @Test

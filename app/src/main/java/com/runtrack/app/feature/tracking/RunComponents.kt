@@ -21,6 +21,7 @@ import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.GpsFixed
 import androidx.compose.material.icons.rounded.GpsNotFixed
 import androidx.compose.material.icons.rounded.GpsOff
+import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material.icons.rounded.NotificationsOff
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -312,49 +313,67 @@ fun TrackingErrorBanner(
 
 @Composable
 fun RunPrepCard(
-    signalStrength: GpsSignalStrength,
-    intervalSeconds: Int,
-    audioCueEnabled: Boolean,
-    autoPauseEnabled: Boolean,
+    uiState: RunUiState,
+    onSelectTargetType: (com.runtrack.app.domain.model.RunTargetType) -> Unit,
+    onSelectTarget: (com.runtrack.app.domain.model.RunTarget) -> Unit,
+    onAdjustTargetStep: (Int) -> Unit,
     onStartClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val signalStrength = uiState.activeSignalStrength
     val isReady = signalStrength == GpsSignalStrength.STRONG || signalStrength == GpsSignalStrength.FAIR
 
-    Card(
+    Column(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(22.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+        RunTargetSelectorCard(
+            selectedTarget = uiState.selectedTarget,
+            onSelectType = onSelectTargetType,
+            onSelectTarget = onSelectTarget,
+            onAdjustStep = onAdjustTargetStep
+        )
+
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
         ) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(22.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                PrepFeatureChip(
-                    label = stringResource(id = R.string.tracking_interval_badge, intervalSeconds),
-                    highlighted = false
-                )
-                if (audioCueEnabled) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     PrepFeatureChip(
-                        label = stringResource(id = R.string.tracking_chip_audio_cue),
-                        highlighted = true
+                        label = stringResource(id = R.string.tracking_interval_badge, uiState.configuredIntervalSeconds),
+                        highlighted = false
                     )
+                    if (uiState.audioCueEnabled) {
+                        PrepFeatureChip(
+                            label = stringResource(id = R.string.tracking_chip_audio_cue),
+                            highlighted = true
+                        )
+                    }
+                    if (uiState.autoPauseEnabled) {
+                        PrepFeatureChip(
+                            label = stringResource(id = R.string.tracking_chip_auto_pause),
+                            highlighted = true
+                        )
+                    }
+                    if (uiState.countdownEnabled) {
+                        PrepFeatureChip(
+                            label = stringResource(id = R.string.tracking_chip_countdown),
+                            highlighted = true
+                        )
+                    }
                 }
-                if (autoPauseEnabled) {
-                    PrepFeatureChip(
-                        label = stringResource(id = R.string.tracking_chip_auto_pause),
-                        highlighted = true
-                    )
-                }
-            }
 
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(
@@ -403,6 +422,7 @@ fun RunPrepCard(
                 )
             }
         }
+        }
     }
 }
 
@@ -438,6 +458,8 @@ private fun PrepFeatureChip(
 @Composable
 fun LiveTrackingDashboard(
     state: TrackingState,
+    isScreenLocked: Boolean,
+    onToggleLock: (Boolean) -> Unit,
     onPauseClick: () -> Unit,
     onResumeClick: () -> Unit,
     onFinishClick: () -> Unit,
@@ -467,6 +489,10 @@ fun LiveTrackingDashboard(
             latestPoint = latestPoint,
             segmentIndex = state.segmentIndex
         )
+
+        if (state.activeTarget.isActive) {
+            LiveTargetProgressCard(state = state)
+        }
 
         // Strava-style Hero Distance & Active Duration Card
         Card(
@@ -584,13 +610,38 @@ fun LiveTrackingDashboard(
             }
         }
 
-        LiveTrackingControls(
-            isPaused = isPaused,
-            onPauseClick = onPauseClick,
-            onResumeClick = onResumeClick,
-            onFinishClick = onFinishClick,
-            onDiscardClick = onDiscardClick
-        )
+        if (isScreenLocked) {
+            RunLockedControlsBar(onUnlock = { onToggleLock(false) })
+        } else {
+            LiveTrackingControls(
+                isPaused = isPaused,
+                onPauseClick = onPauseClick,
+                onResumeClick = onResumeClick,
+                onFinishClick = onFinishClick,
+                onDiscardClick = onDiscardClick
+            )
+            OutlinedButton(
+                onClick = { onToggleLock(true) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(44.dp),
+                shape = RoundedCornerShape(14.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.LockOpen,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = stringResource(id = R.string.run_lock_action),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
     }
 }
 
