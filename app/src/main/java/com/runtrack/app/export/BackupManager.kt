@@ -405,7 +405,7 @@ class BackupManager(
         }
 
         fun serializeSettingsJson(settings: UserSettings): String = buildString {
-            // Hanya menyimpan nama, berat badan (nullable), dan interval GPS — TIDAK ada API key (ATURAN.md 14.7)
+            // Hanya menyimpan pengaturan lokal — TIDAK ada API key (ATURAN.md 14.7)
             val weightToken = settings.weightKg?.takeIf {
                 it.isFinite() && it in UserSettings.MIN_WEIGHT_KG..UserSettings.MAX_WEIGHT_KG
             }?.let { String.format(Locale.US, "%.2f", it) } ?: "null"
@@ -413,7 +413,9 @@ class BackupManager(
             append("{\n")
             append("  \"userName\": \"").append(escapeJson(settings.userName)).append("\",\n")
             append("  \"weightKg\": ").append(weightToken).append(",\n")
-            append("  \"gpsIntervalSeconds\": ").append(settings.gpsIntervalSeconds).append("\n")
+            append("  \"gpsIntervalSeconds\": ").append(settings.gpsIntervalSeconds).append(",\n")
+            append("  \"audioCueEnabled\": ").append(settings.audioCueEnabled).append(",\n")
+            append("  \"autoPauseEnabled\": ").append(settings.autoPauseEnabled).append("\n")
             append("}\n")
         }
 
@@ -430,10 +432,16 @@ class BackupManager(
             } else {
                 UserSettings.DEFAULT_GPS_INTERVAL_SECONDS
             }
+            val audioCueEnabled = extractJsonBoolean(json, "audioCueEnabled")
+                ?: UserSettings.DEFAULT_AUDIO_CUE_ENABLED
+            val autoPauseEnabled = extractJsonBoolean(json, "autoPauseEnabled")
+                ?: UserSettings.DEFAULT_AUTO_PAUSE_ENABLED
             return UserSettings(
                 userName = userName.trim().take(UserSettings.MAX_USER_NAME_LENGTH),
                 weightKg = validWeight,
-                gpsIntervalSeconds = validInterval
+                gpsIntervalSeconds = validInterval,
+                audioCueEnabled = audioCueEnabled,
+                autoPauseEnabled = autoPauseEnabled
             )
         }
 
@@ -489,6 +497,15 @@ class BackupManager(
             if (nullRegex.containsMatchIn(json)) return null
             val numRegex = Regex("\"$key\"\\s*:\\s*(-?\\d+(?:\\.\\d+)?)")
             return numRegex.find(json)?.groupValues?.get(1)?.toDoubleOrNull()
+        }
+
+        private fun extractJsonBoolean(json: String, key: String): Boolean? {
+            val regex = Regex("\"$key\"\\s*:\\s*(true|false)\\b")
+            return when (regex.find(json)?.groupValues?.get(1)) {
+                "true" -> true
+                "false" -> false
+                else -> null
+            }
         }
     }
 }

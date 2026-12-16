@@ -33,6 +33,8 @@ data class RecoverableRunUi(
 data class RunUiState(
     val tracking: TrackingState = TrackingState(),
     val configuredIntervalSeconds: Int = UserSettings.DEFAULT_GPS_INTERVAL_SECONDS,
+    val audioCueEnabled: Boolean = UserSettings.DEFAULT_AUDIO_CUE_ENABLED,
+    val autoPauseEnabled: Boolean = UserSettings.DEFAULT_AUTO_PAUSE_ENABLED,
     val previewSample: LocationSample? = null,
     val previewSignalStrength: GpsSignalStrength = GpsSignalStrength.UNAVAILABLE
 ) {
@@ -73,6 +75,8 @@ class RunViewModel(
         RunUiState(
             tracking = trackingState,
             configuredIntervalSeconds = settings.gpsIntervalSeconds,
+            audioCueEnabled = settings.audioCueEnabled,
+            autoPauseEnabled = settings.autoPauseEnabled,
             previewSample = preview,
             previewSignalStrength = LocationUtils.classifySignal(preview?.accuracy)
         )

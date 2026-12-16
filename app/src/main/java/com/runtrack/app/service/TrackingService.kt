@@ -9,14 +9,18 @@ import android.os.PowerManager
 import android.os.SystemClock
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
+import com.runtrack.app.R
 import com.runtrack.app.RunTrackApplication
 import com.runtrack.app.core.location.LocationClient
 import com.runtrack.app.core.location.LocationClientException
 import com.runtrack.app.core.location.LocationUtils
+import com.runtrack.app.core.util.KilometerCueFormatter
 import com.runtrack.app.domain.model.RunStatus
 import com.runtrack.app.domain.model.TrackPoint
 import com.runtrack.app.domain.model.UserSettings
 import com.runtrack.app.domain.repository.RunRepository
+import com.runtrack.app.domain.usecase.AutoPauseDecision
+import com.runtrack.app.domain.usecase.AutoPauseDetector
 import com.runtrack.app.domain.usecase.SaveRun
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -42,6 +46,7 @@ class TrackingService : Service() {
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val sessionMachine = TrackingSessionMachine()
+    private val autoPauseDetector = AutoPauseDetector()
     private val flushMutex = Mutex()
     private val pendingPointsBuffer = mutableListOf<TrackPoint>()
 
@@ -52,9 +57,15 @@ class TrackingService : Service() {
 
     private var timerJob: Job? = null
     private var locationJob: Job? = null
+    private var settingsObserverJob: Job? = null
     private var wakeLock: PowerManager.WakeLock? = null
+    private var audioCueAnnouncer: AudioCueAnnouncer? = null
     private var isForegroundStarted: Boolean = false
     private var lastFlushElapsedMs: Long = 0L
+    private var audioCueEnabled: Boolean = UserSettings.DEFAULT_AUDIO_CUE_ENABLED
+    private var autoPauseEnabled: Boolean = UserSettings.DEFAULT_AUTO_PAUSE_ENABLED
+    private var lastAnnouncedKm: Int = 0
+    private var durationAtLastKmSeconds: Long = 0L
 
     override fun onCreate() {
         super.onCreate()
@@ -126,11 +137,17 @@ class TrackingService : Service() {
                 gpsIntervalSeconds = userSettings.gpsIntervalSeconds,
                 weightKg = userSettings.weightKg
             )
+            applyTrackingAssistSettings(userSettings)
+            lastAnnouncedKm = 0
+            durationAtLastKmSeconds = 0L
+            autoPauseDetector.reset()
+
             publishState(updatedState)
             TrackingNotification.notifySafely(this@TrackingService, updatedState)
 
             lastFlushElapsedMs = SystemClock.elapsedRealtime()
             pendingPointsBuffer.clear()
+            observeLiveAssistSettings()
             acquireWakeLock()
             startTimerLoop()
             startLocationCollection(userSettings.gpsIntervalSeconds * MILLIS_PER_SECOND)
@@ -176,6 +193,11 @@ class TrackingService : Service() {
                 gpsIntervalSeconds = settings.gpsIntervalSeconds,
                 weightKg = settings.weightKg
             )
+            applyTrackingAssistSettings(settings)
+            lastAnnouncedKm = KilometerCueFormatter.completedKilometers(restoredState.distanceMeters)
+            durationAtLastKmSeconds = restoredState.durationSeconds
+            autoPauseDetector.reset()
+
             publishState(restoredState)
             TrackingNotification.notifySafely(this@TrackingService, restoredState)
 
@@ -195,6 +217,7 @@ class TrackingService : Service() {
 
             lastFlushElapsedMs = SystemClock.elapsedRealtime()
             pendingPointsBuffer.clear()
+            observeLiveAssistSettings()
             acquireWakeLock()
             startTimerLoop()
             startLocationCollection(settings.gpsIntervalSeconds * MILLIS_PER_SECOND)
@@ -202,15 +225,51 @@ class TrackingService : Service() {
     }
 
     private fun handlePause() {
-        if (sessionMachine.state.status != TrackingSessionStatus.RUNNING) return
+        val current = sessionMachine.state
+        if (current.status != TrackingSessionStatus.RUNNING &&
+            !(current.status == TrackingSessionStatus.PAUSED && current.isAutoPaused)
+        ) return
+        autoPauseDetector.reset()
         stopActiveJobs()
         releaseWakeLock()
-        val pausedState = sessionMachine.pause()
+        val pausedState = sessionMachine.pause(autoPaused = false)
         publishState(pausedState)
         TrackingNotification.notifySafely(this, pausedState)
         serviceScope.launch {
             flushPendingToDatabase(force = true, persistStatus = RunStatus.PAUSED)
         }
+    }
+
+    private fun handleAutoPause() {
+        if (sessionMachine.state.status != TrackingSessionStatus.RUNNING) return
+        // Jeda otomatis: hentikan timer tetapi pertahankan locationJob & WakeLock agar bisa otomatis lanjut
+        timerJob?.cancel()
+        timerJob = null
+        val pausedState = sessionMachine.pause(autoPaused = true)
+        publishState(pausedState)
+        TrackingNotification.notifySafely(this, pausedState)
+        if (audioCueEnabled) {
+            audioCueAnnouncer?.speak(getString(R.string.audio_cue_auto_paused))
+        }
+        serviceScope.launch {
+            flushPendingToDatabase(force = true, persistStatus = RunStatus.PAUSED)
+        }
+    }
+
+    private fun handleAutoResume() {
+        val current = sessionMachine.state
+        if (current.status != TrackingSessionStatus.PAUSED || !current.isAutoPaused) return
+        val resumedState = sessionMachine.resume()
+        publishState(resumedState)
+        TrackingNotification.notifySafely(this, resumedState)
+        lastFlushElapsedMs = SystemClock.elapsedRealtime()
+        if (audioCueEnabled) {
+            audioCueAnnouncer?.speak(getString(R.string.audio_cue_auto_resumed))
+        }
+        serviceScope.launch {
+            flushPendingToDatabase(force = true, persistStatus = RunStatus.RUNNING)
+        }
+        startTimerLoop()
     }
 
     private fun handleResume() {
@@ -224,6 +283,7 @@ class TrackingService : Service() {
             return
         }
 
+        autoPauseDetector.onManualResume(SystemClock.elapsedRealtime())
         val resumedState = sessionMachine.resume()
         publishState(resumedState)
         TrackingNotification.notifySafely(this, resumedState)
@@ -233,7 +293,9 @@ class TrackingService : Service() {
         }
         acquireWakeLock()
         startTimerLoop()
-        startLocationCollection(resumedState.gpsIntervalSeconds * MILLIS_PER_SECOND)
+        if (locationJob?.isActive != true) {
+            startLocationCollection(resumedState.gpsIntervalSeconds * MILLIS_PER_SECOND)
+        }
     }
 
     private fun handleFinish() {
@@ -319,6 +381,19 @@ class TrackingService : Service() {
                 if (elapsedSinceFlush >= BATCH_MAX_INTERVAL_MS) {
                     flushPendingToDatabase(force = false, persistStatus = RunStatus.RUNNING)
                 }
+
+                if (autoPauseEnabled &&
+                    sessionMachine.state.status == TrackingSessionStatus.RUNNING
+                ) {
+                    val decision = autoPauseDetector.onTimerTick(
+                        nowElapsedMs = SystemClock.elapsedRealtime(),
+                        totalDistanceMeters = ticked.distanceMeters,
+                        isAutoPaused = false
+                    )
+                    if (decision == AutoPauseDecision.AUTO_PAUSE) {
+                        handleAutoPause()
+                    }
+                }
             }
         }
     }
@@ -333,29 +408,120 @@ class TrackingService : Service() {
                         is LocationClientException.GpsDisabled -> TrackingError.GPS_DISABLED
                         else -> TrackingError.PROVIDER_FAILURE
                     }
+                    autoPauseDetector.reset()
                     stopActiveJobs()
                     releaseWakeLock()
-                    sessionMachine.pause()
+                    sessionMachine.pause(autoPaused = false)
                     val pausedWithError = sessionMachine.onError(mappedError)
                     publishState(pausedWithError)
                     TrackingNotification.notifySafely(this@TrackingService, pausedWithError)
                     flushPendingToDatabase(force = true, persistStatus = RunStatus.PAUSED)
                 }
                 .collect { sample ->
+                    val nowElapsedMs = SystemClock.elapsedRealtime()
+                    val currentState = sessionMachine.state
+
+                    if (currentState.status == TrackingSessionStatus.PAUSED && currentState.isAutoPaused) {
+                        if (autoPauseEnabled) {
+                            val decision = autoPauseDetector.onSample(
+                                latitude = sample.latitude,
+                                longitude = sample.longitude,
+                                accuracyMeters = sample.accuracy,
+                                speedMps = sample.speed,
+                                hasSpeed = sample.hasSpeed,
+                                nowElapsedMs = nowElapsedMs,
+                                totalDistanceMeters = currentState.distanceMeters,
+                                isAutoPaused = true
+                            )
+                            if (decision == AutoPauseDecision.AUTO_RESUME) {
+                                handleAutoResume()
+                            }
+                        }
+                        return@collect
+                    }
+
                     val outcome = sessionMachine.processLocationSample(sample)
                     publishState(outcome.state)
                     val accepted = outcome.acceptedPoint
                     if (accepted != null) {
                         pendingPointsBuffer.add(accepted)
-                        val elapsedSinceFlush = SystemClock.elapsedRealtime() - lastFlushElapsedMs
+                        maybeAnnounceKilometer(outcome.state)
+                        val elapsedSinceFlush = nowElapsedMs - lastFlushElapsedMs
                         if (pendingPointsBuffer.size >= BATCH_MAX_POINTS ||
                             elapsedSinceFlush >= BATCH_MAX_INTERVAL_MS
                         ) {
                             flushPendingToDatabase(force = false, persistStatus = RunStatus.RUNNING)
                         }
                     }
+
+                    if (autoPauseEnabled &&
+                        outcome.state.status == TrackingSessionStatus.RUNNING
+                    ) {
+                        val decision = autoPauseDetector.onSample(
+                            latitude = sample.latitude,
+                            longitude = sample.longitude,
+                            accuracyMeters = sample.accuracy,
+                            speedMps = sample.speed,
+                            hasSpeed = sample.hasSpeed,
+                            nowElapsedMs = nowElapsedMs,
+                            totalDistanceMeters = outcome.state.distanceMeters,
+                            isAutoPaused = false
+                        )
+                        if (decision == AutoPauseDecision.AUTO_PAUSE) {
+                            handleAutoPause()
+                        }
+                    }
                 }
         }
+    }
+
+    private fun observeLiveAssistSettings() {
+        settingsObserverJob?.cancel()
+        settingsObserverJob = serviceScope.launch {
+            runRepository.observeUserSettings()
+                .catch { /* Abaikan error pembacaan pengaturan sekunder agar tracking tidak terganggu */ }
+                .collect { settings ->
+                    applyTrackingAssistSettings(settings)
+                }
+        }
+    }
+
+    private fun applyTrackingAssistSettings(settings: UserSettings) {
+        audioCueEnabled = settings.audioCueEnabled
+        autoPauseEnabled = settings.autoPauseEnabled
+        if (audioCueEnabled) {
+            val announcer = audioCueAnnouncer ?: AudioCueAnnouncer(this).also { audioCueAnnouncer = it }
+            announcer.ensureInitialized()
+        }
+        if (!autoPauseEnabled) {
+            autoPauseDetector.reset()
+            val current = sessionMachine.state
+            if (current.status == TrackingSessionStatus.PAUSED && current.isAutoPaused) {
+                handlePause()
+            }
+        }
+    }
+
+    private fun maybeAnnounceKilometer(state: TrackingState) {
+        val completedKm = KilometerCueFormatter.completedKilometers(state.distanceMeters)
+        if (completedKm <= lastAnnouncedKm) return
+
+        val crossed = completedKm - lastAnnouncedKm
+        val splitPaceSeconds = KilometerCueFormatter.computeSplitPaceSeconds(
+            currentDurationSeconds = state.durationSeconds,
+            durationAtLastKmSeconds = durationAtLastKmSeconds,
+            crossedKilometers = crossed
+        )
+        lastAnnouncedKm = completedKm
+        durationAtLastKmSeconds = state.durationSeconds
+
+        if (!audioCueEnabled) return
+        val message = KilometerCueFormatter.formatSplitAnnouncement(
+            completedKm = completedKm,
+            totalDurationSeconds = state.durationSeconds,
+            splitPaceSeconds = splitPaceSeconds
+        )
+        audioCueAnnouncer?.speak(message)
     }
 
     private suspend fun flushPendingToDatabase(
@@ -452,13 +618,22 @@ class TrackingService : Service() {
     }
 
     private fun stopTrackingService() {
+        settingsObserverJob?.cancel()
+        settingsObserverJob = null
         stopActiveJobs()
         releaseWakeLock()
+        releaseAudioCueAnnouncer()
+        autoPauseDetector.reset()
         if (isForegroundStarted) {
             ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
             isForegroundStarted = false
         }
         stopSelf()
+    }
+
+    private fun releaseAudioCueAnnouncer() {
+        audioCueAnnouncer?.shutdown()
+        audioCueAnnouncer = null
     }
 
     private fun publishState(state: TrackingState) {
@@ -482,8 +657,11 @@ class TrackingService : Service() {
     }
 
     override fun onDestroy() {
+        settingsObserverJob?.cancel()
+        settingsObserverJob = null
         stopActiveJobs()
         releaseWakeLock()
+        releaseAudioCueAnnouncer()
         // Flush sinkron terakhir jika service dihentikan OS saat masih ada titik di buffer
         val runId = sessionMachine.state.activeRunId
         if (runId != null && pendingPointsBuffer.isNotEmpty()) {

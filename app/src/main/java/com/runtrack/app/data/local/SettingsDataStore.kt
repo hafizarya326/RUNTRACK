@@ -3,6 +3,7 @@ package com.runtrack.app.data.local
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
@@ -47,7 +48,9 @@ class SettingsDataStore(
             UserSettings(
                 userName = prefs[KEY_USER_NAME].orEmpty(),
                 weightKg = storedWeight,
-                gpsIntervalSeconds = validInterval
+                gpsIntervalSeconds = validInterval,
+                audioCueEnabled = prefs[KEY_AUDIO_CUE_ENABLED] ?: UserSettings.DEFAULT_AUDIO_CUE_ENABLED,
+                autoPauseEnabled = prefs[KEY_AUTO_PAUSE_ENABLED] ?: UserSettings.DEFAULT_AUTO_PAUSE_ENABLED
             )
         }
 
@@ -65,6 +68,8 @@ class SettingsDataStore(
         context.runTrackSettingsDataStore.edit { prefs ->
             prefs[KEY_USER_NAME] = cleanName
             prefs[KEY_GPS_INTERVAL_SECONDS] = validInterval
+            prefs[KEY_AUDIO_CUE_ENABLED] = settings.audioCueEnabled
+            prefs[KEY_AUTO_PAUSE_ENABLED] = settings.autoPauseEnabled
             if (validWeight != null) {
                 prefs[KEY_WEIGHT_KG] = validWeight
             } else {
@@ -77,5 +82,7 @@ class SettingsDataStore(
         private val KEY_USER_NAME = stringPreferencesKey("user_name")
         private val KEY_WEIGHT_KG = doublePreferencesKey("weight_kg")
         private val KEY_GPS_INTERVAL_SECONDS = intPreferencesKey("gps_interval_seconds")
+        private val KEY_AUDIO_CUE_ENABLED = booleanPreferencesKey("audio_cue_enabled")
+        private val KEY_AUTO_PAUSE_ENABLED = booleanPreferencesKey("auto_pause_enabled")
     }
 }

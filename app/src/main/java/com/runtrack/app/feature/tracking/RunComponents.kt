@@ -60,13 +60,15 @@ private val PrimaryActionHeight = 56.dp
 @Composable
 fun RunStatusHeader(
     status: TrackingSessionStatus,
+    isAutoPaused: Boolean = false,
     modifier: Modifier = Modifier
 ) {
-    val statusBadgeText = when (status) {
-        TrackingSessionStatus.RUNNING -> stringResource(id = R.string.tracking_status_running)
-        TrackingSessionStatus.PAUSED -> stringResource(id = R.string.tracking_status_paused)
-        TrackingSessionStatus.FINISHED -> stringResource(id = R.string.tracking_status_finished)
-        TrackingSessionStatus.IDLE -> stringResource(id = R.string.tracking_status_ready)
+    val statusBadgeText = when {
+        status == TrackingSessionStatus.RUNNING -> stringResource(id = R.string.tracking_status_running)
+        status == TrackingSessionStatus.PAUSED && isAutoPaused -> stringResource(id = R.string.tracking_status_auto_paused)
+        status == TrackingSessionStatus.PAUSED -> stringResource(id = R.string.tracking_status_paused)
+        status == TrackingSessionStatus.FINISHED -> stringResource(id = R.string.tracking_status_finished)
+        else -> stringResource(id = R.string.tracking_status_ready)
     }
     val statusBadgeColor = when (status) {
         TrackingSessionStatus.RUNNING -> RunTrackTheme.extendedColors.success
@@ -312,6 +314,8 @@ fun TrackingErrorBanner(
 fun RunPrepCard(
     signalStrength: GpsSignalStrength,
     intervalSeconds: Int,
+    audioCueEnabled: Boolean,
+    autoPauseEnabled: Boolean,
     onStartClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -330,17 +334,26 @@ fun RunPrepCard(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(50))
-                    .background(RunTrackTheme.extendedColors.surfaceElevated)
-                    .padding(horizontal = 12.dp, vertical = 5.dp)
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = stringResource(id = R.string.tracking_interval_badge, intervalSeconds),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                PrepFeatureChip(
+                    label = stringResource(id = R.string.tracking_interval_badge, intervalSeconds),
+                    highlighted = false
                 )
+                if (audioCueEnabled) {
+                    PrepFeatureChip(
+                        label = stringResource(id = R.string.tracking_chip_audio_cue),
+                        highlighted = true
+                    )
+                }
+                if (autoPauseEnabled) {
+                    PrepFeatureChip(
+                        label = stringResource(id = R.string.tracking_chip_auto_pause),
+                        highlighted = true
+                    )
+                }
             }
 
             Row(verticalAlignment = Alignment.Bottom) {
@@ -390,6 +403,35 @@ fun RunPrepCard(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun PrepFeatureChip(
+    label: String,
+    highlighted: Boolean
+) {
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .background(
+                if (highlighted) {
+                    RunTrackTheme.extendedColors.accentSubtle
+                } else {
+                    RunTrackTheme.extendedColors.surfaceElevated
+                }
+            )
+            .padding(horizontal = 10.dp, vertical = 5.dp)
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = if (highlighted) {
+                MaterialTheme.colorScheme.primary
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            }
+        )
     }
 }
 
@@ -525,6 +567,22 @@ fun LiveTrackingDashboard(
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+
+        if (isPaused && state.isAutoPaused) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(RunTrackTheme.extendedColors.accentSubtle)
+                    .padding(horizontal = 12.dp, vertical = 10.dp)
+            ) {
+                Text(
+                    text = stringResource(id = R.string.tracking_auto_paused_hint),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+        }
 
         LiveTrackingControls(
             isPaused = isPaused,

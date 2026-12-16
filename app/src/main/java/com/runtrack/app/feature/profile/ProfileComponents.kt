@@ -38,6 +38,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -332,6 +334,96 @@ fun SettingsGpsIntervalCard(
                         )
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+fun SettingsTrackingAssistCard(
+    audioCueEnabled: Boolean,
+    autoPauseEnabled: Boolean,
+    onAudioCueChange: (Boolean) -> Unit,
+    onAutoPauseChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val switchColors = SwitchDefaults.colors(
+        checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+        checkedTrackColor = MaterialTheme.colorScheme.primary,
+        uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        uncheckedTrackColor = RunTrackTheme.extendedColors.surfaceElevated,
+        uncheckedBorderColor = MaterialTheme.colorScheme.outline
+    )
+
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(
+                text = stringResource(id = R.string.settings_assist_card_title),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Text(
+                        text = stringResource(id = R.string.settings_audio_cue_title),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = stringResource(id = R.string.settings_audio_cue_desc),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Switch(
+                    checked = audioCueEnabled,
+                    onCheckedChange = onAudioCueChange,
+                    colors = switchColors
+                )
+            }
+            HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outline)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Text(
+                        text = stringResource(id = R.string.settings_auto_pause_title),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = stringResource(id = R.string.settings_auto_pause_desc),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Switch(
+                    checked = autoPauseEnabled,
+                    onCheckedChange = onAutoPauseChange,
+                    colors = switchColors
+                )
             }
         }
     }
@@ -714,7 +806,7 @@ fun SettingsSectionsContent(
     nameInput: String,
     weightInput: String,
     weightError: Boolean,
-    gpsIntervalSeconds: Int,
+    settings: UserSettings,
     isIgnoringBatteryOptimizations: Boolean,
     backupBusyAction: BackupBusyAction,
     updateState: UpdateUiState,
@@ -722,6 +814,8 @@ fun SettingsSectionsContent(
     onWeightChange: (String) -> Unit,
     onSaveProfileClick: () -> Unit,
     onSelectGpsInterval: (Int) -> Unit,
+    onAudioCueChange: (Boolean) -> Unit,
+    onAutoPauseChange: (Boolean) -> Unit,
     onOpenBatterySettings: () -> Unit,
     onExportGpxClick: () -> Unit,
     onCreateBackupClick: () -> Unit,
@@ -764,8 +858,14 @@ fun SettingsSectionsContent(
 
         SettingsSectionHeader(title = stringResource(id = R.string.settings_section_gps))
         SettingsGpsIntervalCard(
-            selectedSeconds = gpsIntervalSeconds,
+            selectedSeconds = settings.gpsIntervalSeconds,
             onSelectSeconds = onSelectGpsInterval
+        )
+        SettingsTrackingAssistCard(
+            audioCueEnabled = settings.audioCueEnabled,
+            autoPauseEnabled = settings.autoPauseEnabled,
+            onAudioCueChange = onAudioCueChange,
+            onAutoPauseChange = onAutoPauseChange
         )
         SettingsBatteryGuideCard(
             isIgnoringBatteryOptimizations = isIgnoringBatteryOptimizations,

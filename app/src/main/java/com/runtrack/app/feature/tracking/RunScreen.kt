@@ -141,7 +141,7 @@ fun RunScreen(
             .padding(horizontal = 20.dp, vertical = 20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        RunStatusHeader(status = tracking.status)
+        RunStatusHeader(status = tracking.status, isAutoPaused = tracking.isAutoPaused)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             hasFinePermission &&
@@ -209,6 +209,8 @@ fun RunScreen(
                 RunPrepCard(
                     signalStrength = uiState.activeSignalStrength,
                     intervalSeconds = uiState.configuredIntervalSeconds,
+                    audioCueEnabled = uiState.audioCueEnabled,
+                    autoPauseEnabled = uiState.autoPauseEnabled,
                     onStartClick = {
                         refreshDeviceState()
                         if (LocationUtils.hasFineLocationPermission(context) &&

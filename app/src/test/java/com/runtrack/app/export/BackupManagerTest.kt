@@ -33,7 +33,9 @@ class BackupManagerTest {
         val original = UserSettings(
             userName = "Budi \"Pelari\" Santoso",
             weightKg = 68.5,
-            gpsIntervalSeconds = 2
+            gpsIntervalSeconds = 2,
+            audioCueEnabled = false,
+            autoPauseEnabled = true
         )
 
         val serialized = BackupManager.serializeSettingsJson(original)
@@ -42,6 +44,24 @@ class BackupManagerTest {
 
         val parsed = BackupManager.parseSettingsJson(serialized)
         assertEquals(original, parsed)
+    }
+
+    @Test
+    fun `settings json stays backward compatible with legacy v1 backup without audioCue or autoPause`() {
+        val legacyJson = """
+            {
+              "userName": "Pelari Lama",
+              "weightKg": 64.0,
+              "gpsIntervalSeconds": 1
+            }
+        """.trimIndent()
+
+        val parsed = BackupManager.parseSettingsJson(legacyJson)
+        assertNotNull(parsed)
+        assertEquals("Pelari Lama", parsed?.userName)
+        assertEquals(64.0, parsed?.weightKg)
+        assertEquals(UserSettings.DEFAULT_AUDIO_CUE_ENABLED, parsed?.audioCueEnabled)
+        assertEquals(UserSettings.DEFAULT_AUTO_PAUSE_ENABLED, parsed?.autoPauseEnabled)
     }
 
     @Test

@@ -172,7 +172,7 @@ fun SettingsScreen(
             nameInput = nameInput,
             weightInput = weightInput,
             weightError = weightError,
-            gpsIntervalSeconds = uiState.settings.gpsIntervalSeconds,
+            settings = uiState.settings,
             isIgnoringBatteryOptimizations = isIgnoringBattery,
             backupBusyAction = backupState.busyAction,
             updateState = updateState,
@@ -191,6 +191,8 @@ fun SettingsScreen(
                 }
             },
             onSelectGpsInterval = { viewModel.updateGpsIntervalSeconds(it) },
+            onAudioCueChange = { viewModel.updateAudioCueEnabled(it) },
+            onAutoPauseChange = { viewModel.updateAutoPauseEnabled(it) },
             onOpenBatterySettings = { LocationUtils.openBatteryOptimizationSettings(context) },
             onExportGpxClick = {
                 if (uiState.finishedRuns.isEmpty()) showMessage(context.getString(R.string.gpx_picker_empty))

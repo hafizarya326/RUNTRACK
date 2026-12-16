@@ -1,13 +1,15 @@
-# RUNTRACK (v1.1.1)
+# RUNTRACK (v1.2.0)
 
 Aplikasi pelacak lari Android **offline-first** dan **privacy-first**. Seluruh data lari, koordinat GPS, dan pengaturan tersimpan lokal di perangkat — tanpa akun, tanpa iklan, tanpa langganan, dan tanpa server.
 
 ## Fitur Utama
 
 - **Pelacakan GPS Tahan Layar Mati:** Foreground Service (`location`) dengan `FusedLocationProviderClient`, filter akurasi (`<= 25 m`), batas kecepatan (`<= 10 m/s`), anti-jitter, dan pemisahan segmen saat jeda (`segmentIndex`).
+- **Audio Cue Tiap 1 km & Auto-Pause (Baru di v1.2.0):** Pengumuman suara 100% offline (`TextToSpeech` Bahasa Indonesia dengan *audio ducking* musik) setiap kelipatan 1 km meski layar mati, serta *Auto-Pause* otomatis saat berhenti ≥ 5 detik dan *Auto-Resume* ke segmen GPS baru tanpa lonjakan jarak.
 - **Penyimpanan Lokal Aman:** Room SQLite (skema v1 terkunci, WAL mode) dengan penulisan titik GPS bertahap dan pemulihan sesi otomatis (*Session Recovery*) bila aplikasi tertutup paksa.
 - **Analitik & Grafik Pace:** Grafik pace dan split per kilometer (Jetpack Compose Canvas murni), tren jarak mingguan & 6 bulan terakhir, serta Personal Records (1K, 5K, 10K, Lari Terjauh).
-- **Share Card PNG Transparan Tanpa Watermark (Baru di v1.1.0):** Simpan & bagikan kartu statistik lari (jarak, pace, waktu, outline rute per segmen) dalam PNG transparan `1080×1920` atau `1080×1080` (atau latar hitam / foto galeri via Photo Picker) tanpa watermark, logo, maupun EXIF.
+- **Share Card PNG Transparan Tanpa Watermark:** Simpan & bagikan kartu statistik lari (jarak, pace, waktu, outline rute per segmen) dalam PNG transparan `1080×1920` atau `1080×1080` (atau latar hitam / foto galeri via Photo Picker) tanpa watermark, logo, maupun EXIF.
+- **Cek Pembaruan Ringan:** Banner notifikasi update otomatis di Home dan tombol **Cek Pembaruan** di Pengaturan via `landing/version.json` (HTTPS read-only, senyap saat offline, tanpa backend dan tanpa izin install).
 - **Peta Pribadi & Fallback Offline:** Peta **OpenStreetMap (`osmdroid`)** mode gelap gratis tanpa API key yang terisolasi di `feature/map/` dengan cache privat aplikasi dan fallback pratinjau rute lokal otomatis saat offline.
 - **Export GPX 1.1 & Backup ZIP Lokal:** Ekspor satu aktivitas ke `.gpx` (1 `<trkseg>` per segmen jeda) dan Backup/Restore `.zip` penuh lewat Storage Access Framework (SAF) dengan validasi integritas SQLite serta rollback otomatis.
 - **Landing Page Unduh Statis:** Halaman unduh mobile-first di folder `landing/` (`HTML + CSS + minimal Vanilla JS`, siap deploy Vercel lewat `vercel.json`).
@@ -41,7 +43,7 @@ Aplikasi pelacak lari Android **offline-first** dan **privacy-first**. Seluruh d
 
 ## Struktur Proyek
 
-- `app/` — Source code aplikasi Android RUNTRACK (`core`, `data`, `domain`, `service`, `feature`, `export`) + 60 unit test.
+- `app/` — Source code aplikasi Android RUNTRACK (`core`, `data`, `domain`, `service`, `feature`, `export`) + 72 unit test.
 - `landing/` — Halaman statis unduh APK (`index.html`, `styles.css`, `app.js`).
 - `ATURAN.md`, `DISTRIBUSI_APK.md`, `PROMPT_SHARE_CARD.md`, & `PROGRESS.md` — Spesifikasi arsitektur dan log progres pengembangan.
 

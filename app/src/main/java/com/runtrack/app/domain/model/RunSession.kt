@@ -56,10 +56,14 @@ data class RunSession(
 data class UserSettings(
     val userName: String = "",
     val weightKg: Double? = null,
-    val gpsIntervalSeconds: Int = DEFAULT_GPS_INTERVAL_SECONDS
+    val gpsIntervalSeconds: Int = DEFAULT_GPS_INTERVAL_SECONDS,
+    val audioCueEnabled: Boolean = DEFAULT_AUDIO_CUE_ENABLED,
+    val autoPauseEnabled: Boolean = DEFAULT_AUTO_PAUSE_ENABLED
 ) {
     companion object {
         const val DEFAULT_GPS_INTERVAL_SECONDS = 1
+        const val DEFAULT_AUDIO_CUE_ENABLED = true
+        const val DEFAULT_AUTO_PAUSE_ENABLED = false
         val ALLOWED_GPS_INTERVALS_SECONDS: List<Int> = listOf(1, 2, 3, 5)
         const val MIN_WEIGHT_KG = 20.0
         const val MAX_WEIGHT_KG = 300.0

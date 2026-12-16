@@ -55,6 +55,7 @@ data class TrackingState(
     val latestAccuracyMeters: Float? = null,
     val gpsSignalStrength: GpsSignalStrength = GpsSignalStrength.UNAVAILABLE,
     val gpsIntervalSeconds: Int = UserSettings.DEFAULT_GPS_INTERVAL_SECONDS,
+    val isAutoPaused: Boolean = false,
     val error: TrackingError = TrackingError.NONE
 ) {
     val isActiveSession: Boolean
@@ -130,6 +131,7 @@ class TrackingSessionMachine(
             latestAccuracyMeters = null,
             gpsSignalStrength = GpsSignalStrength.UNAVAILABLE,
             gpsIntervalSeconds = gpsIntervalSeconds,
+            isAutoPaused = false,
             error = TrackingError.NONE
         )
         return currentState
@@ -183,6 +185,7 @@ class TrackingSessionMachine(
             latestAccuracyMeters = savedPoints.lastOrNull()?.accuracy,
             gpsSignalStrength = LocationUtils.classifySignal(savedPoints.lastOrNull()?.accuracy),
             gpsIntervalSeconds = gpsIntervalSeconds,
+            isAutoPaused = false,
             error = TrackingError.NONE
         )
         return currentState
@@ -205,7 +208,13 @@ class TrackingSessionMachine(
         return currentState
     }
 
-    fun pause(): TrackingState {
+    fun pause(autoPaused: Boolean = false): TrackingState {
+        if (currentState.status == TrackingSessionStatus.PAUSED) {
+            if (currentState.isAutoPaused && !autoPaused) {
+                currentState = currentState.copy(isAutoPaused = false)
+            }
+            return currentState
+        }
         if (currentState.status != TrackingSessionStatus.RUNNING) return currentState
         val segmentStart = activeSegmentStartElapsedMs
         if (segmentStart != null) {
@@ -222,6 +231,7 @@ class TrackingSessionMachine(
             currentPaceSecondsPerKm = null,
             averageSpeedKmh = calculateSpeed.averageSpeedKmh(totalDistanceMeters, durationSec),
             currentSpeedKmh = null,
+            isAutoPaused = autoPaused,
             error = TrackingError.NONE
         )
         return currentState
@@ -234,6 +244,7 @@ class TrackingSessionMachine(
         currentState = currentState.copy(
             status = TrackingSessionStatus.RUNNING,
             segmentIndex = currentState.segmentIndex + 1,
+            isAutoPaused = false,
             error = TrackingError.NONE
         )
         return currentState
@@ -354,6 +365,7 @@ class TrackingSessionMachine(
             currentSpeedKmh = null,
             elevationGainMeters = calculateDistance.calculateElevationGainMeters(validPoints),
             estimatedCalories = calculateSpeed.estimateCalories(userWeightKg, recomputedDistance),
+            isAutoPaused = false,
             error = TrackingError.NONE
         )
         return currentState

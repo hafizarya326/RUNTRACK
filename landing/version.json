@@ -1,6 +1,6 @@
 {
-  "latestVersionCode": 3,
-  "latestVersionName": "1.1.1",
+  "latestVersionCode": 4,
+  "latestVersionName": "1.2.0",
   "downloadPageUrl": "https://github.com/hafizarya326/RUNTRACK",
-  "notes": "Tambah cek pembaruan ringan dari dalam aplikasi, Share Card PNG transparan tanpa watermark, dan peta OpenStreetMap mode gelap."
+  "notes": "Fitur baru Audio Cue tiap 1 km (suara TTS offline meski layar mati) dan Auto-Pause otomatis saat berhenti + lanjut otomatis saat bergerak kembali."
 }

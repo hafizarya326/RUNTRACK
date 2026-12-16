@@ -3,8 +3,10 @@ package com.runtrack.app.service
 import com.runtrack.app.core.location.GpsSignalStrength
 import com.runtrack.app.core.location.LocationSample
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TrackingSessionMachineTest {
@@ -166,5 +168,34 @@ class TrackingSessionMachineTest {
         assertEquals(0.0, cleared.distanceMeters, 0.0)
         assertEquals(0, cleared.segmentIndex)
         assertEquals(0, machine.snapshotPoints().size)
+    }
+
+    @Test
+    fun autoPauseAndResume_tracksFlagOverridesWithManualPauseAndIncrementsSegment() {
+        var elapsedMs = 1_000L
+        val machine = TrackingSessionMachine(
+            elapsedRealtimeProvider = { elapsedMs },
+            wallClockProvider = { 1_700_000_000_000L }
+        )
+
+        machine.start(gpsIntervalSeconds = 1)
+        elapsedMs += 20_000L
+        val autoPaused = machine.pause(autoPaused = true)
+        assertEquals(TrackingSessionStatus.PAUSED, autoPaused.status)
+        assertTrue(autoPaused.isAutoPaused)
+        assertEquals(20L, autoPaused.durationSeconds)
+
+        // Manual pause override clears autoPaused without adding duration
+        elapsedMs += 10_000L
+        val manualPaused = machine.pause(autoPaused = false)
+        assertEquals(TrackingSessionStatus.PAUSED, manualPaused.status)
+        assertFalse(manualPaused.isAutoPaused)
+        assertEquals(20L, manualPaused.durationSeconds)
+
+        // Resume clears autoPaused and advances segmentIndex
+        val resumed = machine.resume()
+        assertEquals(TrackingSessionStatus.RUNNING, resumed.status)
+        assertFalse(resumed.isAutoPaused)
+        assertEquals(1, resumed.segmentIndex)
     }
 }

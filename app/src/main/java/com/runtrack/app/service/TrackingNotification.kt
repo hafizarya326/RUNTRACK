@@ -46,10 +46,10 @@ object TrackingNotification {
         ensureChannel(context)
 
         val isPaused = state.status == TrackingSessionStatus.PAUSED
-        val title = if (isPaused) {
-            context.getString(R.string.notification_title_paused)
-        } else {
-            context.getString(R.string.notification_title_running)
+        val title = when {
+            isPaused && state.isAutoPaused -> context.getString(R.string.notification_title_auto_paused)
+            isPaused -> context.getString(R.string.notification_title_paused)
+            else -> context.getString(R.string.notification_title_running)
         }
 
         val durationFormatted = PaceFormatter.formatDuration(state.durationSeconds)

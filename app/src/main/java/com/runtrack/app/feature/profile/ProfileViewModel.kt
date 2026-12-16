@@ -104,6 +104,20 @@ class ProfileViewModel(
         }
     }
 
+    fun updateAudioCueEnabled(enabled: Boolean) {
+        val current = uiState.value.settings
+        viewModelScope.launch {
+            runRepository.updateUserSettings(current.copy(audioCueEnabled = enabled))
+        }
+    }
+
+    fun updateAutoPauseEnabled(enabled: Boolean) {
+        val current = uiState.value.settings
+        viewModelScope.launch {
+            runRepository.updateUserSettings(current.copy(autoPauseEnabled = enabled))
+        }
+    }
+
     fun suggestedGpxFileName(run: RunSession): String = gpxExporter.suggestedFileName(run)
 
     fun suggestedBackupFileName(): String = backupManager.suggestedBackupFileName()
