@@ -1,7 +1,7 @@
 # PROGRESS.md
 ## 18 Desember 2026 — RUNTRACK v1.4.0 (kode 6)
 - Home menampilkan target mingguan opsional (Senin–Minggu). Target tersimpan di DataStore dan backup ZIP. Stats menampilkan kalender bulan berjalan dan badge 5 km dalam satu sesi serta total 100 km berdasarkan riwayat tersimpan.
-- Gradle Wrapper 9.6.0 offline berhasil menjalankan `testDebugUnitTest assembleRelease`. Semua 83 tes lulus. APK lokal `release/RUNTRACK-v1.4.0.apk` lolos verifikasi v2/v3 dengan sertifikat yang sama seperti v1.3.0. Belum dipublikasikan atau diuji di HP.
+- Gradle Wrapper 9.6.0 offline berhasil menjalankan `testDebugUnitTest assembleRelease`. Semua 83 tes lulus. APK lokal `release/RUNTRACK-v1.4.0.apk` lolos verifikasi v2/v3 dengan sertifikat yang sama seperti v1.3.0. Web unduhan (`landing/` + `version.json` + `RUNTRACK-v1.4.0.apk`, `2.54 MB`, SHA-256 `8a673daa2825df5239314021ad7498658b4e8b256daa75a24c9ea139a82666d7`) dipublikasikan ke GitHub + Vercel (`https://runtrack-v1.vercel.app/`). Belum diuji di HP.
 - Temuan di luar fitur ini, `lintDebug` gagal dengan 27 LocalContextGetResourceValueCall, satu StringFormatInvalid pada settings_about_desc, dan 46 peringatan. Tidak ada temuan di baris baru.
 - Uji HP dalam mode pesawat dengan mengatur target, membuka ulang aplikasi, menyimpan lari dan memeriksa progres, kalender serta badge.
 

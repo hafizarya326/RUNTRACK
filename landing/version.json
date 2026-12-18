@@ -1,6 +1,6 @@
 {
-  "latestVersionCode": 5,
-  "latestVersionName": "1.3.0",
+  "latestVersionCode": 6,
+  "latestVersionName": "1.4.0",
   "downloadPageUrl": "https://runtrack-v1.vercel.app/",
-  "notes": "Fitur baru Target Lari & Pacer suara (jarak/waktu/pace), Countdown 3-2-1 sebelum mulai, dan Run Lock (kunci layar tahan 1,2 detik anti salah pencet)."
+  "notes": "Fitur baru Target Jarak Mingguan (reset tiap Senin + progress bar di Home), Kalender Aktivitas heatmap bulanan, dan Badge Pencapaian (5K pertama & Total 100 km) di Stats."
 }
