@@ -48,12 +48,20 @@ class SettingsDataStore(
             UserSettings(
                 userName = prefs[KEY_USER_NAME].orEmpty(),
                 weightKg = storedWeight,
+                weeklyGoalKm = prefs[KEY_WEEKLY_GOAL],
                 gpsIntervalSeconds = validInterval,
                 audioCueEnabled = prefs[KEY_AUDIO_CUE_ENABLED] ?: UserSettings.DEFAULT_AUDIO_CUE_ENABLED,
                 autoPauseEnabled = prefs[KEY_AUTO_PAUSE_ENABLED] ?: UserSettings.DEFAULT_AUTO_PAUSE_ENABLED,
                 countdownEnabled = prefs[KEY_COUNTDOWN_ENABLED] ?: UserSettings.DEFAULT_COUNTDOWN_ENABLED
             )
         }
+
+    suspend fun updateWeeklyGoal(km: Double?) {
+        context.runTrackSettingsDataStore.edit { prefs ->
+            if (km == null) prefs.remove(KEY_WEEKLY_GOAL)
+            else prefs[KEY_WEEKLY_GOAL] = km
+        }
+    }
 
     suspend fun updateUserSettings(settings: UserSettings) {
         val cleanName = settings.userName.trim().take(UserSettings.MAX_USER_NAME_LENGTH)
@@ -68,6 +76,8 @@ class SettingsDataStore(
 
         context.runTrackSettingsDataStore.edit { prefs ->
             prefs[KEY_USER_NAME] = cleanName
+            if (settings.weeklyGoalKm == null) prefs.remove(KEY_WEEKLY_GOAL)
+            else prefs[KEY_WEEKLY_GOAL] = settings.weeklyGoalKm
             prefs[KEY_GPS_INTERVAL_SECONDS] = validInterval
             prefs[KEY_AUDIO_CUE_ENABLED] = settings.audioCueEnabled
             prefs[KEY_AUTO_PAUSE_ENABLED] = settings.autoPauseEnabled
@@ -81,6 +91,7 @@ class SettingsDataStore(
     }
 
     companion object {
+        private val KEY_WEEKLY_GOAL = doublePreferencesKey("weekly_goal_km")
         private val KEY_USER_NAME = stringPreferencesKey("user_name")
         private val KEY_WEIGHT_KG = doublePreferencesKey("weight_kg")
         private val KEY_GPS_INTERVAL_SECONDS = intPreferencesKey("gps_interval_seconds")

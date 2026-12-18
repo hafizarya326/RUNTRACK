@@ -13,6 +13,25 @@ class RunRepositoryImplTest {
     private val fixedZone = ZoneId.of("Asia/Jakarta")
     private val fixedNow = 1797134400000L // Minggu 2026-12-13T11:00:00+07:00
 
+    @Test
+    fun calendarGroupsLocalDaysAndResetsOnMonday() {
+        val monday = java.time.LocalDate.of(2027, 2, 1)
+        val midnight = monday.atStartOfDay(fixedZone).toInstant().toEpochMilli()
+        val runs = listOf(
+            finishedRun(1, midnight - 60000, 95000.0, 50),
+            finishedRun(2, midnight, 3000.0, 1000),
+            finishedRun(3, midnight + 2000000, 2000.0, 700)
+        )
+        val stats = RunRepositoryImpl.computeStatistics(runs, midnight + 3000000, fixedZone)
+        assertEquals(mapOf(monday to 5.0), stats.activityKm)
+        assertEquals(5.0, stats.weeklyDistanceKm, 0.0)
+        assertTrue(stats.has100Km)
+        val shortRuns = RunRepositoryImpl.computeStatistics(runs.drop(1), midnight, fixedZone)
+        assertTrue(!shortRuns.hasFirst5K && !shortRuns.has100Km)
+        val first = RunRepositoryImpl.computeStatistics(listOf(finishedRun(4, midnight, 5000.0, 1600)), midnight, fixedZone)
+        assertTrue(first.hasFirst5K)
+    }
+
     private fun finishedRun(
         id: Long,
         startTime: Long,

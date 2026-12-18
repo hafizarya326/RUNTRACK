@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">RUNTRACK</string>
     <string name="app_tagline">Pelacak Lari Pribadi Offline</string>
-    <string name="app_version_label">Versi 1.3.0</string>
+    <string name="app_version_label">Versi 1.4.0</string>
 
     <!-- Bottom Navigation (5 menu terkunci sesuai ATURAN.md) -->
     <string name="nav_home">Home</string>
@@ -428,4 +428,21 @@
     <string name="settings_check_update_up_to_date">Aplikasi sudah versi terbaru (v%1$s).</string>
     <string name="settings_check_update_available">Tersedia versi baru v%1$s.</string>
     <string name="settings_check_update_unavailable">Tidak dapat memeriksa pembaruan (periksa koneksi internet).</string>
+    <string name="goal_title">Target mingguan</string>
+    <string name="goal_set">Atur target</string>
+    <string name="goal_edit">Ubah</string>
+    <string name="goal_label">Jarak per minggu (km)</string>
+    <string name="goal_hint">0,01–999,99 km. Progres dimulai lagi setiap Senin.</string>
+    <string name="goal_remove">Hapus target</string>
+    <string name="goal_progress">%2$d%% dari %1$s km</string>
+    <string name="goal_reached">Target %1$s km tercapai!</string>
+    <string name="goal_error">Target gagal disimpan. Coba lagi.</string>
+    <string name="calendar_title">Aktivitas • %1$s</string>
+    <string name="calendar_legend">Makin pekat, makin jauh jaraknya</string>
+    <string name="calendar_day">%1$s, %2$s km</string>
+    <string name="badges_title">Pencapaian</string>
+    <string name="badge_first">5K pertama</string>
+    <string name="badge_total">Total 100 km</string>
+    <string name="badge_done">Diraih</string>
+    <string name="badge_locked">Belum diraih</string>
 </resources>

@@ -16,9 +16,13 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import com.runtrack.app.domain.usecase.WeeklyGoal
+import java.io.IOException
 
 data class HomeUiState(
     val userName: String = "",
+    val weeklyGoalKm: Double? = null,
+    val goalProgress: Float = 0f,
     val weeklyDistanceKm: Double = 0.0,
     val weeklyRuns: Int = 0,
     val weeklyAveragePaceSecondsPerKm: Double = 0.0,
@@ -28,7 +32,7 @@ data class HomeUiState(
 )
 
 class HomeViewModel(
-    runRepository: RunRepository,
+    private val runRepository: RunRepository,
     private val updateChecker: AppUpdateChecker
 ) : ViewModel() {
 
@@ -42,6 +46,8 @@ class HomeViewModel(
     ) { settings, stats, runs ->
         HomeUiState(
             userName = settings.userName,
+            weeklyGoalKm = settings.weeklyGoalKm,
+            goalProgress = settings.weeklyGoalKm?.let { WeeklyGoal.progress(stats.weeklyDistanceKm, it) } ?: 0f,
             weeklyDistanceKm = stats.weeklyDistanceKm,
             weeklyRuns = stats.weeklyRuns,
             weeklyAveragePaceSecondsPerKm = stats.weeklyAveragePaceSecondsPerKm,
@@ -60,6 +66,20 @@ class HomeViewModel(
             val result = updateChecker.checkForUpdate()
             if (result is UpdateCheckResult.UpdateAvailable) {
                 _availableUpdate.value = result.info
+            }
+        }
+    }
+
+    private val _goalError = MutableStateFlow(false)
+    val goalError = _goalError.asStateFlow()
+
+    fun saveGoal(km: Double?) {
+        viewModelScope.launch {
+            _goalError.value = false
+            try {
+                runRepository.updateWeeklyGoal(km)
+            } catch (_: IOException) {
+                _goalError.value = true
             }
         }
     }

@@ -65,6 +65,8 @@ fun HomeScreen(
 
     HomeContent(
         uiState = uiState,
+        goalError = viewModel.goalError.collectAsStateWithLifecycle().value,
+        saveGoal = viewModel::saveGoal,
         availableUpdate = availableUpdate,
         greetingPrefix = stringResource(id = greetingPrefixRes),
         formattedDate = formattedDate,
@@ -80,6 +82,8 @@ fun HomeScreen(
 @Composable
 private fun HomeContent(
     uiState: HomeUiState,
+    goalError: Boolean,
+    saveGoal: (Double?) -> Unit,
     availableUpdate: AppUpdateInfo?,
     greetingPrefix: String,
     formattedDate: String,
@@ -162,6 +166,10 @@ private fun HomeContent(
                 weeklyAvgPace = uiState.weeklyAveragePaceSecondsPerKm,
                 dailyDistances = uiState.weeklyDailyDistances
             )
+        }
+
+        item {
+            WeeklyGoalCard(uiState.weeklyGoalKm, uiState.goalProgress, goalError, saveGoal)
         }
 
         item {

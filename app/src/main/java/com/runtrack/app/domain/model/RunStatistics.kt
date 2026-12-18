@@ -46,5 +46,10 @@ data class RunStatistics(
     val longestRunKm: Double,
     val weeklyDailyDistances: List<DailyDistance>,
     val monthlyDistances: List<MonthlyDistance> = emptyList(),
-    val personalRecords: List<PersonalRecord>
-)
+    val personalRecords: List<PersonalRecord>,
+    val today: java.time.LocalDate = java.time.LocalDate.now(),
+    val activityKm: Map<java.time.LocalDate, Double> = emptyMap()
+) {
+    val hasFirst5K get() = longestRunKm >= 5.0
+    val has100Km get() = totalDistanceKm >= 100.0
+}

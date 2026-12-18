@@ -36,6 +36,7 @@ interface RunRepository {
     suspend fun updateRunDetails(runId: Long, name: String, notes: String?)
     suspend fun deleteFinishedRun(runId: Long): Boolean
     suspend fun discardUnfinishedRun(runId: Long): Boolean
+    suspend fun updateWeeklyGoal(km: Double?)
     suspend fun updateUserSettings(settings: UserSettings)
 
     companion object {

@@ -140,6 +140,10 @@ class SaveRunTest {
             return true
         }
 
+        override suspend fun updateWeeklyGoal(km: Double?) {
+            settings.value = settings.value.copy(weeklyGoalKm = km)
+        }
+
         override suspend fun updateUserSettings(settings: UserSettings) {
             this.settings.value = settings
         }

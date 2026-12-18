@@ -168,6 +168,9 @@ fun StatisticsScreen(
             )
         }
 
+        item { ActivityCalendar(stats) }
+        item { AchievementBadges(stats) }
+
         item {
             Text(
                 text = stringResource(id = R.string.stats_pr_title),

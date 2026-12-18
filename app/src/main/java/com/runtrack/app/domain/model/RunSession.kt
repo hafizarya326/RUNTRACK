@@ -59,7 +59,8 @@ data class UserSettings(
     val gpsIntervalSeconds: Int = DEFAULT_GPS_INTERVAL_SECONDS,
     val audioCueEnabled: Boolean = DEFAULT_AUDIO_CUE_ENABLED,
     val autoPauseEnabled: Boolean = DEFAULT_AUTO_PAUSE_ENABLED,
-    val countdownEnabled: Boolean = DEFAULT_COUNTDOWN_ENABLED
+    val countdownEnabled: Boolean = DEFAULT_COUNTDOWN_ENABLED,
+    val weeklyGoalKm: Double? = null
 ) {
     companion object {
         const val DEFAULT_GPS_INTERVAL_SECONDS = 1

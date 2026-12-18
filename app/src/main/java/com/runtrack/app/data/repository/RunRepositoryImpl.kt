@@ -30,6 +30,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.delay
 
 /**
  * Implementasi produksi offline-first berbasis Room Database v1 & DataStore Preferences.
@@ -128,13 +130,23 @@ class RunRepositoryImpl(
     override suspend fun countTrackPoints(runId: Long): Int =
         currentDao().countTrackPoints(runId)
 
+    private fun localDates() = flow {
+        while (true) {
+            val now = nowProvider()
+            val date = Instant.ofEpochMilli(now).atZone(zoneId).toLocalDate()
+            emit(date)
+            val midnight = date.plusDays(1).atStartOfDay(zoneId).toInstant().toEpochMilli()
+            delay((midnight - now).coerceAtLeast(1L))
+        }
+    }
+
     override fun observeStatistics(): Flow<RunStatistics> =
         databaseProvider.databaseFlow.flatMapLatest { db ->
             val dao = db.runDao()
             dao.observeFinishedRuns().map { entities ->
                 val finishedRuns = entities.map { it.toDomain() }
                 if (finishedRuns.isEmpty()) {
-                    return@map computeStatistics(emptyList(), nowProvider(), zoneId)
+                    return@map emptyList<RunSession>()
                 }
                 val candidateIds = finishedRuns.filter { it.distanceMeters >= METERS_PER_KM }.map { it.id }
                 val pointsByRun = if (candidateIds.isNotEmpty()) {
@@ -147,7 +159,9 @@ class RunRepositoryImpl(
                     val splitBest = if (pts.size >= 2) calculatePace.bestPaceSecondsPerKm(pts) else null
                     run.copy(bestPace = splitBest)
                 }
-                computeStatistics(enrichedRuns, nowProvider(), zoneId)
+                enrichedRuns
+            }.combine(localDates()) { runs, date ->
+                computeStatistics(runs, date.atStartOfDay(zoneId).toInstant().toEpochMilli(), zoneId)
             }
         }
 
@@ -247,6 +261,8 @@ class RunRepositoryImpl(
 
     override suspend fun discardUnfinishedRun(runId: Long): Boolean =
         currentDao().deleteUnfinishedRun(runId) > 0
+
+    override suspend fun updateWeeklyGoal(km: Double?) = settingsDataStore.updateWeeklyGoal(km)
 
     override suspend fun updateUserSettings(settings: UserSettings) {
         settingsDataStore.updateUserSettings(settings)
@@ -406,6 +422,10 @@ class RunRepositoryImpl(
             }
 
             return RunStatistics(
+                today = today,
+                activityKm = monthlyRunsList.groupingBy {
+                    Instant.ofEpochMilli(it.startTime).atZone(zoneId).toLocalDate()
+                }.fold(0.0) { km, run -> km + run.distanceMeters / METERS_PER_KM },
                 weeklyDistanceKm = weeklyMeters / METERS_PER_KM,
                 monthlyDistanceKm = monthlyMeters / METERS_PER_KM,
                 totalDistanceKm = totalMeters / METERS_PER_KM,

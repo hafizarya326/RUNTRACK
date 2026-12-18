@@ -416,6 +416,7 @@ class BackupManager(
             append("  \"gpsIntervalSeconds\": ").append(settings.gpsIntervalSeconds).append(",\n")
             append("  \"audioCueEnabled\": ").append(settings.audioCueEnabled).append(",\n")
             append("  \"autoPauseEnabled\": ").append(settings.autoPauseEnabled).append(",\n")
+            append("  \"weeklyGoalKm\": ").append(settings.weeklyGoalKm).append(",\n")
             append("  \"countdownEnabled\": ").append(settings.countdownEnabled).append("\n")
             append("}\n")
         }
@@ -445,6 +446,7 @@ class BackupManager(
                 gpsIntervalSeconds = validInterval,
                 audioCueEnabled = audioCueEnabled,
                 autoPauseEnabled = autoPauseEnabled,
+                weeklyGoalKm = extractJsonDoubleOrNull(json, "weeklyGoalKm")?.takeIf { it in 0.01..999.99 },
                 countdownEnabled = countdownEnabled
             )
         }
