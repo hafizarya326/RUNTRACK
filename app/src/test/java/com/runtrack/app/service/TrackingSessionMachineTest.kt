@@ -10,6 +10,49 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TrackingSessionMachineTest {
+    @Test
+    fun pauseDuringStartIsAppliedOnlyAfterIdAndFinishBlocksFurtherCommands() {
+        val commands = SessionCommands()
+        commands.starting = true
+        val events = mutableListOf<String>()
+        for (action in listOf("pause", "resume", "finish", "discard")) assertTrue(commands.defer(action))
+        commands.ready {
+            events.add(it)
+            if (it == "finish") commands.closing = true
+        }
+        assertEquals(listOf("pause", "resume", "finish"), events)
+        assertTrue(commands.defer("finish"))
+        commands.reset()
+        assertFalse(commands.defer("start"))
+    }
+
+    @Test
+    fun failedStartClearsPendingControls() {
+        val commands = SessionCommands()
+        commands.starting = true
+        commands.defer("discard")
+        commands.reset()
+        commands.ready { error("Stale action reached next run") }
+    }
+
+    @Test
+    fun failedSaveRemainsPausedWithIdAndCanRetry() = kotlinx.coroutines.runBlocking {
+        val machine = TrackingSessionMachine(elapsedRealtimeProvider = { 100L }, wallClockProvider = { 500L })
+        machine.start(gpsIntervalSeconds = 1, runId = 9L)
+        machine.onLocationSample(sampleAt(-6.0, 106.0, 1_000L))
+        val failed = machine.finishAfterSave { throw java.io.IOException("disk full") }
+        assertEquals(TrackingSessionStatus.PAUSED, failed.status)
+        assertEquals(9L, failed.activeRunId)
+        assertEquals(TrackingError.DATABASE_FAILURE, failed.error)
+        assertNull(failed.finishedRunId)
+        val retried = machine.finishAfterSave {
+            assertEquals(1, machine.snapshotPoints().size)
+            assertEquals(TrackingSessionStatus.PAUSED, machine.state.status)
+        }
+        assertEquals(TrackingSessionStatus.FINISHED, retried.status)
+        assertEquals(9L, retried.finishedRunId)
+    }
+
 
     private fun sampleAt(lat: Double, lon: Double, ts: Long, accuracy: Float = 8f): LocationSample =
         LocationSample(

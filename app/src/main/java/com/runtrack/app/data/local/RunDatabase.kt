@@ -7,9 +7,13 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import com.runtrack.app.data.model.RunEntity
 import com.runtrack.app.data.model.TrackPointEntity
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+
+internal fun checkpointComplete(busy: Int, frames: Int, copied: Int): Boolean =
+    busy == 0 && frames == copied
 
 /**
  * Room Database lokal RUNTRACK — skema v1 final (ATURAN.md Bagian 5.2 & 7).
@@ -32,9 +36,10 @@ abstract class RunDatabase : RoomDatabase() {
     fun checkpointWal() {
         val db = openHelper.writableDatabase
         db.query("PRAGMA wal_checkpoint(TRUNCATE)").use { cursor ->
-            if (cursor.moveToFirst()) {
-                // Membaca baris hasil memastikan SQLite menyelesaikan checkpoint penuh
-                cursor.getInt(0)
+            check(cursor.moveToFirst() && checkpointComplete(
+                cursor.getInt(0), cursor.getInt(1), cursor.getInt(2)
+            )) {
+                "Database masih sibuk. Coba lagi setelah penyimpanan selesai."
             }
         }
     }
@@ -59,6 +64,7 @@ abstract class RunDatabase : RoomDatabase() {
 class RunDatabaseProvider(
     private val context: Context
 ) {
+    internal val writeMutex = Mutex()
     private val mutableDatabase = MutableStateFlow(RunDatabase.create(context))
     val databaseFlow: StateFlow<RunDatabase> = mutableDatabase.asStateFlow()
 

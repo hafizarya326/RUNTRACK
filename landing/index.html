@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#0B0C0E">
-  <title>RUNTRACK v1.4.0 — Pelacak Lari Android Offline</title>
-  <meta name="description" content="Unduh RUNTRACK v1.4.0 (.apk, 2.54 MB). Aplikasi pelacak lari Android 100% offline tanpa akun, tanpa iklan, dengan Target Mingguan, Kalender Aktivitas, Badge Pencapaian, Target Lari & Pacer suara, Countdown 3-2-1, Run Lock, Audio Cue 1 km, Auto-Pause, Share Card tanpa watermark, peta OpenStreetMap, ekspor GPX 1.1, dan backup ZIP lokal.">
+  <title>RUNTRACK v1.4.1 — Pelacak Lari Android Offline</title>
+  <meta name="description" content="Unduh RUNTRACK v1.4.1 (.apk, 2.56 MB). Pelacak lari Android offline dengan perbaikan penyimpanan GPS, kontrol sesi, dan pemeriksaan backup ZIP.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -17,18 +17,18 @@
   <!-- 1. Navbar Minimalis (Sticky, 1 baris) -->
   <header class="navbar">
     <div class="container navbar-inner">
-      <a href="#" class="brand" aria-label="RUNTRACK v1.4.0">
+      <a href="#" class="brand" aria-label="RUNTRACK v1.4.1">
         <span class="brand-mark" aria-hidden="true"></span>
         <span class="brand-wordmark">RUNTRACK</span>
-        <span class="version-badge mono">v1.4.0</span>
+        <span class="version-badge mono">v1.4.1</span>
       </a>
 
       <nav class="nav-actions" aria-label="Navigasi utama">
         <a href="#fitur" class="nav-link">Fitur</a>
         <a href="#cara-install" class="nav-link">Cara Install</a>
         <a
-          href="/downloads/RUNTRACK-v1.4.0.apk"
-          download="RUNTRACK-v1.4.0.apk"
+          href="/downloads/RUNTRACK-v1.4.1.apk"
+          download="RUNTRACK-v1.4.1.apk"
           class="btn btn-primary btn-sm"
         >
           Unduh APK
@@ -42,20 +42,20 @@
     <section class="hero">
       <div class="container hero-grid">
         <div class="hero-copy">
-          <p class="eyebrow mono">ANDROID 8.0+ · 100% OFFLINE · 2.54 MB</p>
+          <p class="eyebrow mono">ANDROID 8.0+ · 100% OFFLINE · 2.56 MB</p>
 
           <h1 class="hero-title">
             Lacak lari tanpa akun, tanpa iklan, tanpa internet.
           </h1>
 
           <p class="hero-subtitle">
-            Aplikasi pelacak lari Android yang ringan dan akurat. Kini dilengkapi Target Mingguan, Kalender Aktivitas, Badge Pencapaian, Target Lari &amp; Pacer suara, Countdown 3-2-1, Run Lock, Audio Cue 1 km, Auto-Pause, Share Card PNG transparan tanpa watermark, peta OpenStreetMap, ekspor GPX 1.1, dan backup ZIP lokal.
+            Catat rute, pantau target mingguan, dan lihat progres di kalender aktivitas. Versi 1.4.1 memperbaiki penyimpanan sesi lari dan pemeriksaan cadangan ZIP.
           </p>
 
           <div class="hero-cta-group">
             <a
-              href="/downloads/RUNTRACK-v1.4.0.apk"
-              download="RUNTRACK-v1.4.0.apk"
+              href="/downloads/RUNTRACK-v1.4.1.apk"
+              download="RUNTRACK-v1.4.1.apk"
               class="btn btn-primary btn-lg"
             >
               <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
@@ -63,11 +63,11 @@
                 <path d="M7 10l5 5 5-5"></path>
                 <path d="M4 20h16"></path>
               </svg>
-              <span>Unduh RUNTRACK v1.4.0 (.apk)</span>
+              <span>Unduh RUNTRACK v1.4.1 (.apk)</span>
             </a>
 
             <p class="cta-meta mono">
-              Ukuran: 2.54 MB · Gratis · Tanpa Login
+              Ukuran: 2.56 MB · Gratis · Tanpa Login
             </p>
           </div>
         </div>
@@ -204,57 +204,51 @@
       </div>
     </section>
 
-    <!-- 3B. Yang Baru di v1.4.0 -->
+    <!-- 3B. Yang Baru di v1.4.1 -->
     <section id="baru" class="section">
       <div class="container">
         <div class="section-head">
-          <p class="section-kicker mono">UPGRADE TERBARU · v1.4.0</p>
-          <h2 class="section-title">Yang baru di versi 1.4.0.</h2>
+          <p class="section-kicker mono">UPGRADE TERBARU · v1.4.1</p>
+          <h2 class="section-title">Yang baru di versi 1.4.1.</h2>
         </div>
 
         <div class="whats-new-grid">
           <article class="card">
             <div class="card-top">
-              <span class="card-index mono">BARU DI v1.4.0</span>
-              <span class="chip chip-positive mono">KONSISTENSI</span>
+              <span class="card-index mono">PATCH 1.4.1</span>
+              <span class="chip chip-positive mono">SESI LARI</span>
             </div>
-            <h3 class="card-title">Target Mingguan di Home</h3>
-            <p class="card-body">
-              Atur target jarak mingguan opsional (<span class="mono">0,01–999,99 km</span>) langsung di layar Home lengkap dengan progress bar dan persentase. Progres otomatis reset tiap hari Senin dan ikut tersimpan di DataStore serta backup ZIP.
-            </p>
+            <h3 class="card-title">Mulai dan jeda</h3>
+            <p class="card-body">Saat Anda menekan Jeda tepat setelah Mulai, RUNTRACK menunggu sesi tercatat sebelum menjalankan perintah. Titik GPS dan progres kini disimpan bersama.</p>
             <div class="spec-bar mono">
-              <span>SENIN–MINGGU</span>
-              <span>IKUT BACKUP ZIP</span>
+              <span>GPS</span>
+              <span>JEDA &amp; LANJUT</span>
             </div>
           </article>
 
           <article class="card">
             <div class="card-top">
-              <span class="card-index mono">BARU DI v1.4.0</span>
-              <span class="chip chip-positive mono">HEATMAP &amp; BADGE</span>
+              <span class="card-index mono">PATCH 1.4.1</span>
+              <span class="chip chip-positive mono">PENYIMPANAN</span>
             </div>
-            <h3 class="card-title">Kalender Aktivitas &amp; Pencapaian</h3>
-            <p class="card-body">
-              Pantau ritme lari sepanjang bulan lewat kalender heatmap di layar Stats (makin jauh jaraknya, makin pekat warnanya), ditambah badge pencapaian <strong>5K pertama</strong> dan <strong>Total 100 km</strong> dari riwayat lari lokal.
-            </p>
+            <h3 class="card-title">Coba lagi saat gagal</h3>
+            <p class="card-body">Ringkasan baru muncul setelah aktivitas berhasil disimpan. Jika penyimpanan gagal, sesi tetap dijeda. Periksa ruang penyimpanan, lalu tekan Selesai lagi.</p>
             <div class="spec-bar mono">
-              <span>KALENDER BULANAN</span>
-              <span>BADGE 5K &amp; 100 KM</span>
+              <span>SIMPAN LOKAL</span>
+              <span>COBA LAGI</span>
             </div>
           </article>
 
           <article class="card">
             <div class="card-top">
-              <span class="card-index mono">v1.3 &amp; RILIS</span>
-              <span class="chip mono">RSA-4096 v2/v3</span>
+              <span class="card-index mono">PATCH 1.4.1</span>
+              <span class="chip chip-positive mono">BACKUP ZIP</span>
             </div>
-            <h3 class="card-title">Pacer Suara, Run Lock &amp; Share Card</h3>
-            <p class="card-body">
-              Melengkapi Target Lari &amp; Pacer suara, Countdown 3-2-1, Run Lock tahan 1,2 detik, Audio Cue 1 km, Auto-Pause 5 detik, Share Card PNG transparan tanpa watermark, peta OpenStreetMap mode gelap, dan cek pembaruan ringan.
-            </p>
+            <h3 class="card-title">Pemeriksaan cadangan</h3>
+            <p class="card-body">RUNTRACK mencocokkan jumlah aktivitas dan titik GPS dengan isi cadangan. Saat pemulihan, aplikasi memeriksa salinan pengaman sebelum mengganti riwayat.</p>
             <div class="spec-bar mono">
-              <span>0 IZIN BARU</span>
-              <span>83/83 UNIT TEST</span>
+              <span>VERIFIKASI</span>
+              <span>PEMULIHAN</span>
             </div>
           </article>
         </div>
@@ -364,7 +358,7 @@
             <span class="step-num mono">01</span>
             <h3 class="step-title">Unduh file APK</h3>
             <p class="step-body">
-              Unduh file <code class="inline-code">RUNTRACK-v1.4.0.apk</code> (<span class="mono">2.54 MB</span>) langsung ke penyimpanan HP Anda.
+              Unduh file <code class="inline-code">RUNTRACK-v1.4.1.apk</code> (<span class="mono">2.56 MB</span>) langsung ke penyimpanan HP Anda.
             </p>
           </li>
 
@@ -410,14 +404,14 @@
       <div class="checksum-box">
         <div class="checksum-header">
           <div>
-            <p class="checksum-label mono">SHA-256 CHECKSUM · RUNTRACK-v1.4.0.apk</p>
+            <p class="checksum-label mono">SHA-256 CHECKSUM · RUNTRACK-v1.4.1.apk</p>
             <p class="checksum-hint">Ditandatangani release keystore pribadi (RSA 4096, v2/v3). Cocokkan hash file sebelum memasang APK.</p>
           </div>
           <span class="chip mono">RELEASE APK</span>
         </div>
 
         <div class="checksum-row">
-          <code id="sha256-value" class="checksum-hash mono">8a673daa2825df5239314021ad7498658b4e8b256daa75a24c9ea139a82666d7</code>
+          <code id="sha256-value" class="checksum-hash mono">670fa80c45e37cf8ba3e74e333fabd63e6ba50c041bff943fa7d2e7b16c3b58f</code>
           <button
             type="button"
             id="copy-sha256-btn"
@@ -429,7 +423,7 @@
         </div>
 
         <p class="checksum-cmd mono">Cert SHA-256: 1E:95:11:7B:EF:C2:0B:90:24:88:B0:01:B1:02:A1:15:48:CC:2B:26:85:54:84:1D:83:19:19:9C:9A:BF:D1:4C</p>
-        <p class="checksum-cmd mono">Verifikasi terminal: sha256sum RUNTRACK-v1.4.0.apk</p>
+        <p class="checksum-cmd mono">Verifikasi terminal: sha256sum RUNTRACK-v1.4.1.apk</p>
       </div>
 
       <div class="author-box" aria-label="Pembuat aplikasi">
@@ -455,13 +449,13 @@
         <div class="footer-meta mono">
           <span>© 2026 RUNTRACK · Hafiz Pratama</span>
           <span aria-hidden="true">·</span>
-          <span>com.runtrack.app · v1.4.0 (Android 8.0+)</span>
+          <span>com.runtrack.app · v1.4.1 (Android 8.0+)</span>
         </div>
 
         <div class="footer-links">
           <a href="https://github.com/hafizarya326/RUNTRACK" target="_blank" rel="noopener noreferrer" class="footer-link">Kode Sumber (GitHub)</a>
           <button type="button" id="open-changelog-btn" class="footer-link-btn">Catatan Rilis</button>
-          <a href="mailto:hafizpratama326@gmail.com?subject=RUNTRACK%20v1.4.0" class="footer-link">Kontak</a>
+          <a href="mailto:hafizpratama326@gmail.com?subject=RUNTRACK%20v1.4.1" class="footer-link">Kontak</a>
         </div>
       </div>
     </div>
@@ -472,13 +466,14 @@
     <div class="dialog-header">
       <div>
         <p class="section-kicker mono">CATATAN RILIS</p>
-        <h2 id="changelog-title" class="dialog-title mono">RUNTRACK v1.4.0</h2>
+        <h2 id="changelog-title" class="dialog-title mono">RUNTRACK v1.4.1</h2>
       </div>
       <button type="button" id="close-changelog-btn" class="dialog-close mono" aria-label="Tutup catatan rilis">✕</button>
     </div>
 
     <ul class="changelog-list">
-      <li><strong>Baru di v1.4.0:</strong> Target Mingguan opsional di Home (<span class="mono">0,01–999,99 km</span>, reset otomatis tiap Senin + ikut backup ZIP), Kalender Aktivitas heatmap bulanan di Stats, dan Badge Pencapaian (<strong>5K pertama</strong> &amp; <strong>Total 100 km</strong>).</li>
+      <li><strong>v1.4.1:</strong> Perbaikan penyimpanan titik GPS dan sesi, antrean kontrol saat mulai, pemeriksaan backup ZIP, dan pemulihan data. Instal pembaruan tanpa menghapus aplikasi lama.</li>
+      <li><strong>v1.4.0:</strong> Target Mingguan opsional di Home (<span class="mono">0,01–999,99 km</span>, reset otomatis tiap Senin + ikut backup ZIP), Kalender Aktivitas heatmap bulanan di Stats, dan Badge Pencapaian (<strong>5K pertama</strong> &amp; <strong>Total 100 km</strong>).</li>
       <li><strong>v1.3.0:</strong> Target Lari &amp; Pacer suara offline (target jarak, waktu, atau pace dengan progress bar realtime, umpan balik TTS lebih cepat/lambat tiap 1 km, dan pengumuman target tercapai), Countdown 3-2-1 bersuara, serta <strong>Run Lock</strong> (tahan 1,2 detik untuk buka kontrol).</li>
       <li><strong>v1.2.0:</strong> Audio Cue otomatis tiap 1 km lewat TTS offline (<em>audio ducking</em> musik) dan Auto-Pause ≥ 5 detik + Auto-Resume ke segmen GPS baru.</li>
       <li><strong>v1.1.x:</strong> Cek pembaruan ringan via <code class="inline-code">version.json</code>, Share Card PNG transparan tanpa watermark, peta OpenStreetMap mode gelap gratis tanpa API key, dan signing RSA-4096 v2/v3.</li>
@@ -486,7 +481,7 @@
     </ul>
 
     <div class="dialog-footer mono">
-      <span>Ukuran APK: 2.54 MB</span>
+      <span>Ukuran APK: 2.56 MB</span>
       <span>Min SDK: 26 (Android 8.0)</span>
     </div>
   </dialog>

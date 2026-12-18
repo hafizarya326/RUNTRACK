@@ -48,7 +48,7 @@ class SummaryViewModel(
         onDeleted: () -> Unit
     ) {
         viewModelScope.launch {
-            saveRun.deleteFinishedRun(runId)
+            if (!saveRun.deleteFinishedRun(runId)) return@launch
             trackingStateHolder.clearFinishedSession()
             onDeleted()
         }

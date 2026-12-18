@@ -350,6 +350,19 @@ class TrackingSessionMachine(
         }
     }
 
+    suspend fun finishAfterSave(save: suspend () -> Unit): TrackingState {
+        check(currentState.activeRunId != null)
+        pause()
+        return try {
+            save()
+            finish()
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            onError(TrackingError.DATABASE_FAILURE)
+        }
+    }
+
     fun finish(): TrackingState {
         if (!currentState.isActiveSession) return currentState
         if (currentState.status == TrackingSessionStatus.RUNNING) {

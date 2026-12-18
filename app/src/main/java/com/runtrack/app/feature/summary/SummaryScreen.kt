@@ -102,7 +102,7 @@ fun SummaryScreen(
         }
     ) { innerPadding ->
         val currentRun = run
-        if (currentRun == null) {
+        if (currentRun == null || currentRun.status != com.runtrack.app.domain.model.RunStatus.FINISHED) {
             Box(
                 modifier = Modifier.fillMaxSize().padding(innerPadding).padding(24.dp),
                 contentAlignment = Alignment.Center

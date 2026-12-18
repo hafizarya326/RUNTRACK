@@ -17,7 +17,7 @@ interface RunDao {
     suspend fun insertRun(run: RunEntity): Long
 
     @Update
-    suspend fun updateRun(run: RunEntity)
+    suspend fun updateRun(run: RunEntity): Int
 
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertTrackPoints(points: List<TrackPointEntity>)
@@ -97,7 +97,7 @@ interface RunDao {
         averageSpeed: Double,
         calories: Int?,
         status: RunStatus
-    )
+    ): Int
 
     @Query("UPDATE runs SET name = :name, notes = :notes WHERE id = :runId")
     suspend fun updateRunMetadata(runId: Long, name: String, notes: String?)

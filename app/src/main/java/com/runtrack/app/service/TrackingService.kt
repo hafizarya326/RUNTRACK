@@ -28,6 +28,7 @@ import com.runtrack.app.domain.usecase.SaveRun
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
@@ -51,6 +52,7 @@ class TrackingService : Service() {
     private val sessionMachine = TrackingSessionMachine()
     private val autoPauseDetector = AutoPauseDetector()
     private val flushMutex = Mutex()
+    private val commands = SessionCommands()
     private val pendingPointsBuffer = mutableListOf<TrackPoint>()
 
     private lateinit var locationClient: LocationClient
@@ -84,16 +86,15 @@ class TrackingService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        when (intent?.action) {
+        val action = intent?.action
+        if (action != null && commands.defer(action)) return START_NOT_STICKY
+        when (action) {
             ACTION_START -> handleStart(extractTargetFromIntent(intent))
             ACTION_RESUME_RECOVERED -> {
                 val runId = intent.getLongExtra(EXTRA_RUN_ID, INVALID_RUN_ID)
                 if (runId > 0L) handleResumeRecovered(runId) else stopTrackingService()
             }
-            ACTION_PAUSE -> handlePause()
-            ACTION_RESUME -> handleResume()
-            ACTION_FINISH -> handleFinish()
-            ACTION_DISCARD -> handleDiscard()
+            ACTION_PAUSE, ACTION_RESUME, ACTION_FINISH, ACTION_DISCARD -> executeControl(action)
             else -> {
                 if (!sessionMachine.state.isActiveSession) {
                     stopTrackingService()
@@ -103,10 +104,20 @@ class TrackingService : Service() {
         return START_NOT_STICKY
     }
 
+    private fun executeControl(action: String) {
+        when (action) {
+            ACTION_PAUSE -> handlePause()
+            ACTION_RESUME -> handleResume()
+            ACTION_FINISH -> handleFinish()
+            ACTION_DISCARD -> handleDiscard()
+        }
+    }
+
     private fun handleStart(target: RunTarget = RunTarget.none()) {
         if (sessionMachine.state.isActiveSession) return
         if (!verifyLocationPrerequisites()) return
 
+        commands.starting = true
         val initialState = sessionMachine.start(
             gpsIntervalSeconds = UserSettings.DEFAULT_GPS_INTERVAL_SECONDS,
             target = target
@@ -162,6 +173,7 @@ class TrackingService : Service() {
             acquireWakeLock()
             startTimerLoop()
             startLocationCollection(userSettings.gpsIntervalSeconds * MILLIS_PER_SECOND)
+            commands.ready(::executeControl)
         }
     }
 
@@ -169,7 +181,9 @@ class TrackingService : Service() {
         if (sessionMachine.state.isActiveSession) return
         if (!verifyLocationPrerequisites()) return
 
+        commands.starting = true
         val placeholderState = sessionMachine.start(UserSettings.DEFAULT_GPS_INTERVAL_SECONDS, runId = runId)
+        publishState(placeholderState)
         if (!startForegroundSafely(placeholderState)) {
             publishState(sessionMachine.reset().copy(error = TrackingError.FOREGROUND_START_FAILED))
             stopTrackingService()
@@ -233,6 +247,7 @@ class TrackingService : Service() {
             acquireWakeLock()
             startTimerLoop()
             startLocationCollection(settings.gpsIntervalSeconds * MILLIS_PER_SECOND)
+            commands.ready(::executeControl)
         }
     }
 
@@ -248,7 +263,7 @@ class TrackingService : Service() {
         publishState(pausedState)
         TrackingNotification.notifySafely(this, pausedState)
         serviceScope.launch {
-            flushPendingToDatabase(force = true, persistStatus = RunStatus.PAUSED)
+            flushPendingToDatabase(RunStatus.PAUSED)
         }
     }
 
@@ -264,7 +279,7 @@ class TrackingService : Service() {
             audioCueAnnouncer?.speak(getString(R.string.audio_cue_auto_paused))
         }
         serviceScope.launch {
-            flushPendingToDatabase(force = true, persistStatus = RunStatus.PAUSED)
+            flushPendingToDatabase(RunStatus.PAUSED)
         }
     }
 
@@ -279,7 +294,7 @@ class TrackingService : Service() {
             audioCueAnnouncer?.speak(getString(R.string.audio_cue_auto_resumed))
         }
         serviceScope.launch {
-            flushPendingToDatabase(force = true, persistStatus = RunStatus.RUNNING)
+            flushPendingToDatabase(RunStatus.RUNNING)
         }
         startTimerLoop()
     }
@@ -301,7 +316,7 @@ class TrackingService : Service() {
         TrackingNotification.notifySafely(this, resumedState)
         lastFlushElapsedMs = SystemClock.elapsedRealtime()
         serviceScope.launch {
-            flushPendingToDatabase(force = true, persistStatus = RunStatus.RUNNING)
+            flushPendingToDatabase(RunStatus.RUNNING)
         }
         acquireWakeLock()
         startTimerLoop()
@@ -311,57 +326,56 @@ class TrackingService : Service() {
     }
 
     private fun handleFinish() {
-        if (!sessionMachine.state.isActiveSession) {
-            stopTrackingService()
-            return
-        }
+        val runId = sessionMachine.state.activeRunId ?: return
+        commands.closing = true
         stopActiveJobs()
         releaseWakeLock()
-
-        val activeRunId = sessionMachine.state.activeRunId
-        val weightAtFinish = sessionMachine.currentWeightKg
-        val pointsSnapshot = sessionMachine.snapshotPoints()
-        val finishedState = sessionMachine.finish()
-
+        val paused = sessionMachine.pause()
+        publishState(paused)
+        val endTime = System.currentTimeMillis()
         serviceScope.launch {
-            if (activeRunId != null) {
-                flushPendingToDatabase(force = true, overrideRunId = activeRunId, persistStatus = null)
-                val saveResult = runCatching {
-                    withContext(Dispatchers.IO) {
-                        saveRun.finishActiveRun(
-                            runId = activeRunId,
-                            startTimeMillis = finishedState.startTimeEpochMs,
-                            endTimeMillis = finishedState.endTimeEpochMs,
-                            activeDurationSeconds = finishedState.durationSeconds,
-                            validPoints = pointsSnapshot,
-                            weightKg = weightAtFinish
-                        )
-                    }
+            val result = sessionMachine.finishAfterSave {
+                check(flushPendingToDatabase(RunStatus.PAUSED))
+                val points = sessionMachine.snapshotPoints()
+                val weight = sessionMachine.currentWeightKg
+                withContext(Dispatchers.IO) {
+                    saveRun.finishActiveRun(
+                        runId, paused.startTimeEpochMs, endTime, paused.durationSeconds, points, weight
+                    )
                 }
-                if (saveResult.isFailure) {
-                    publishState(finishedState.copy(error = TrackingError.DATABASE_FAILURE))
-                } else {
-                    publishState(finishedState)
-                }
-            } else {
-                publishState(finishedState)
             }
+            if (result.status != TrackingSessionStatus.FINISHED) {
+                reportClosingFailure()
+                return@launch
+            }
+            publishState(result)
             stopTrackingService()
         }
     }
 
+    private fun reportClosingFailure() {
+        commands.closing = false
+        val state = sessionMachine.onError(TrackingError.DATABASE_FAILURE)
+        publishState(state)
+        TrackingNotification.notifySafely(this, state)
+    }
+
     private fun handleDiscard() {
-        val activeRunId = sessionMachine.state.activeRunId
+        val runId = sessionMachine.state.activeRunId ?: return
+        commands.closing = true
         stopActiveJobs()
         releaseWakeLock()
-        pendingPointsBuffer.clear()
-        publishState(sessionMachine.reset())
+        publishState(sessionMachine.pause())
         serviceScope.launch {
-            if (activeRunId != null) {
-                runCatching {
-                    withContext(Dispatchers.IO) { saveRun.discardUnfinishedRun(activeRunId) }
-                }
+            val deleted = runCatching {
+                flushMutex.withLock { saveRun.discardUnfinishedRun(runId) }
+            }.getOrDefault(false)
+            if (!deleted) {
+                reportClosingFailure()
+                return@launch
             }
+            pendingPointsBuffer.clear()
+            publishState(sessionMachine.reset())
             stopTrackingService()
         }
     }
@@ -392,7 +406,7 @@ class TrackingService : Service() {
 
                 val elapsedSinceFlush = SystemClock.elapsedRealtime() - lastFlushElapsedMs
                 if (elapsedSinceFlush >= BATCH_MAX_INTERVAL_MS) {
-                    flushPendingToDatabase(force = false, persistStatus = RunStatus.RUNNING)
+                    flushPendingToDatabase(RunStatus.RUNNING)
                 }
 
                 if (autoPauseEnabled &&
@@ -428,7 +442,7 @@ class TrackingService : Service() {
                     val pausedWithError = sessionMachine.onError(mappedError)
                     publishState(pausedWithError)
                     TrackingNotification.notifySafely(this@TrackingService, pausedWithError)
-                    flushPendingToDatabase(force = true, persistStatus = RunStatus.PAUSED)
+                    flushPendingToDatabase(RunStatus.PAUSED)
                 }
                 .collect { sample ->
                     val nowElapsedMs = SystemClock.elapsedRealtime()
@@ -463,7 +477,7 @@ class TrackingService : Service() {
                         if (pendingPointsBuffer.size >= BATCH_MAX_POINTS ||
                             elapsedSinceFlush >= BATCH_MAX_INTERVAL_MS
                         ) {
-                            flushPendingToDatabase(force = false, persistStatus = RunStatus.RUNNING)
+                            flushPendingToDatabase(RunStatus.RUNNING)
                         }
                     }
 
@@ -590,50 +604,26 @@ class TrackingService : Service() {
     }
 
     private suspend fun flushPendingToDatabase(
-        force: Boolean,
-        persistStatus: RunStatus?,
-        overrideRunId: Long? = null
-    ) {
-        flushMutex.withLock {
-            val runId = overrideRunId ?: sessionMachine.state.activeRunId ?: return
-            val batch = if (pendingPointsBuffer.isNotEmpty()) {
-                val copy = pendingPointsBuffer.toList()
-                pendingPointsBuffer.clear()
-                copy
-            } else {
-                emptyList()
-            }
-
-            if (batch.isEmpty() && !force && persistStatus == null) return
-
-            val stateSnapshot = sessionMachine.state
-            val writeResult = runCatching {
-                withContext(Dispatchers.IO) {
-                    if (batch.isNotEmpty()) {
-                        runRepository.insertTrackPointsBatch(runId, batch)
-                    }
-                    if (persistStatus != null) {
-                        runRepository.updateActiveRunProgress(
-                            runId = runId,
-                            distanceMeters = stateSnapshot.distanceMeters,
-                            durationSeconds = stateSnapshot.durationSeconds,
-                            averagePace = stateSnapshot.averagePaceSecondsPerKm ?: 0.0,
-                            averageSpeed = stateSnapshot.averageSpeedKmh,
-                            calories = stateSnapshot.estimatedCalories,
-                            status = persistStatus
-                        )
-                    }
-                }
-            }
-
-            if (writeResult.isSuccess) {
+        persistStatus: RunStatus
+    ): Boolean = flushMutex.withLock {
+        val state = sessionMachine.state
+        val runId = state.activeRunId ?: return@withLock false
+        val batch = pendingPointsBuffer.toList()
+        pendingPointsBuffer.clear()
+        // A pause may cancel the collector during commit. Always observe the transaction outcome.
+        withContext(NonCancellable) {
+            try {
+                runRepository.updateActiveRunProgress(
+                    runId, state.distanceMeters, state.durationSeconds,
+                    state.averagePaceSecondsPerKm ?: 0.0, state.averageSpeedKmh,
+                    state.estimatedCalories, persistStatus, batch
+                )
                 lastFlushElapsedMs = SystemClock.elapsedRealtime()
-            } else {
-                // Kembalikan batch agar tidak ada titik GPS yang hilang saat kegagalan tulis sementara
-                if (batch.isNotEmpty()) {
-                    pendingPointsBuffer.addAll(0, batch)
-                }
+                true
+            } catch (_: Exception) {
+                pendingPointsBuffer.addAll(0, batch)
                 publishState(sessionMachine.onError(TrackingError.DATABASE_FAILURE))
+                false
             }
         }
     }
@@ -683,6 +673,7 @@ class TrackingService : Service() {
     }
 
     private fun stopTrackingService() {
+        commands.reset()
         settingsObserverJob?.cancel()
         settingsObserverJob = null
         stopActiveJobs()
@@ -708,6 +699,7 @@ class TrackingService : Service() {
 
     override fun onTaskRemoved(rootIntent: Intent?) {
         super.onTaskRemoved(rootIntent)
+        if (commands.closing || commands.starting) return
         if (sessionMachine.state.isActiveSession) {
             serviceScope.launch {
                 val status = if (sessionMachine.state.status == TrackingSessionStatus.PAUSED) {
@@ -715,7 +707,7 @@ class TrackingService : Service() {
                 } else {
                     RunStatus.RUNNING
                 }
-                flushPendingToDatabase(force = true, persistStatus = status)
+                flushPendingToDatabase(status)
             }
         } else {
             stopTrackingService()

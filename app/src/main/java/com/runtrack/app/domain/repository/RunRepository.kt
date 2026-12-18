@@ -30,7 +30,8 @@ interface RunRepository {
         averagePace: Double,
         averageSpeed: Double,
         calories: Int?,
-        status: RunStatus
+        status: RunStatus,
+        points: List<TrackPoint> = emptyList()
     )
     suspend fun finalizeRun(run: RunSession)
     suspend fun updateRunDetails(runId: Long, name: String, notes: String?)

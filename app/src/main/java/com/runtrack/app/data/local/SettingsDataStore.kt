@@ -14,6 +14,7 @@ import com.runtrack.app.domain.model.UserSettings
 import java.io.IOException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 private val Context.runTrackSettingsDataStore: DataStore<Preferences> by preferencesDataStore(
@@ -35,26 +36,31 @@ class SettingsDataStore(
                 throw exception
             }
         }
-        .map { prefs ->
-            val storedInterval = prefs[KEY_GPS_INTERVAL_SECONDS] ?: UserSettings.DEFAULT_GPS_INTERVAL_SECONDS
-            val validInterval = if (storedInterval in UserSettings.ALLOWED_GPS_INTERVALS_SECONDS) {
-                storedInterval
-            } else {
-                UserSettings.DEFAULT_GPS_INTERVAL_SECONDS
-            }
-            val storedWeight = prefs[KEY_WEIGHT_KG]?.takeIf {
-                it.isFinite() && it in UserSettings.MIN_WEIGHT_KG..UserSettings.MAX_WEIGHT_KG
-            }
-            UserSettings(
-                userName = prefs[KEY_USER_NAME].orEmpty(),
-                weightKg = storedWeight,
-                weeklyGoalKm = prefs[KEY_WEEKLY_GOAL],
-                gpsIntervalSeconds = validInterval,
-                audioCueEnabled = prefs[KEY_AUDIO_CUE_ENABLED] ?: UserSettings.DEFAULT_AUDIO_CUE_ENABLED,
-                autoPauseEnabled = prefs[KEY_AUTO_PAUSE_ENABLED] ?: UserSettings.DEFAULT_AUTO_PAUSE_ENABLED,
-                countdownEnabled = prefs[KEY_COUNTDOWN_ENABLED] ?: UserSettings.DEFAULT_COUNTDOWN_ENABLED
-            )
+        .map(::decode)
+
+    internal suspend fun readForRestore(): UserSettings =
+        decode(context.runTrackSettingsDataStore.data.first())
+
+    private fun decode(prefs: Preferences): UserSettings {
+        val storedInterval = prefs[KEY_GPS_INTERVAL_SECONDS] ?: UserSettings.DEFAULT_GPS_INTERVAL_SECONDS
+        val validInterval = if (storedInterval in UserSettings.ALLOWED_GPS_INTERVALS_SECONDS) {
+            storedInterval
+        } else {
+            UserSettings.DEFAULT_GPS_INTERVAL_SECONDS
         }
+        val storedWeight = prefs[KEY_WEIGHT_KG]?.takeIf {
+            it.isFinite() && it in UserSettings.MIN_WEIGHT_KG..UserSettings.MAX_WEIGHT_KG
+        }
+        return UserSettings(
+            userName = prefs[KEY_USER_NAME].orEmpty(),
+            weightKg = storedWeight,
+            weeklyGoalKm = prefs[KEY_WEEKLY_GOAL],
+            gpsIntervalSeconds = validInterval,
+            audioCueEnabled = prefs[KEY_AUDIO_CUE_ENABLED] ?: UserSettings.DEFAULT_AUDIO_CUE_ENABLED,
+            autoPauseEnabled = prefs[KEY_AUTO_PAUSE_ENABLED] ?: UserSettings.DEFAULT_AUTO_PAUSE_ENABLED,
+            countdownEnabled = prefs[KEY_COUNTDOWN_ENABLED] ?: UserSettings.DEFAULT_COUNTDOWN_ENABLED
+        )
+    }
 
     suspend fun updateWeeklyGoal(km: Double?) {
         context.runTrackSettingsDataStore.edit { prefs ->

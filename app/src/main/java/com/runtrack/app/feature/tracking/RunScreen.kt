@@ -34,6 +34,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.runtrack.app.core.location.LocationUtils
+import com.runtrack.app.service.TrackingError
 import com.runtrack.app.service.TrackingSessionStatus
 
 @Composable
@@ -128,7 +129,7 @@ fun RunScreen(
             isCountingDown = false
         }
         val finishedId = tracking.finishedRunId
-        if (tracking.status == TrackingSessionStatus.FINISHED && finishedId != null) {
+        if (tracking.status == TrackingSessionStatus.FINISHED && tracking.error == TrackingError.NONE && finishedId != null) {
             onOpenSummary(finishedId)
         }
     }

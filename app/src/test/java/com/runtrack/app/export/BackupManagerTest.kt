@@ -9,6 +9,43 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class BackupManagerTest {
+    @Test
+    fun refusesBusyOrPartialCheckpoint() {
+        assertFalse(com.runtrack.app.data.local.checkpointComplete(1, 1, 0))
+        assertFalse(com.runtrack.app.data.local.checkpointComplete(1, 1, 1))
+        assertFalse(com.runtrack.app.data.local.checkpointComplete(0, 3, 2))
+        assertTrue(com.runtrack.app.data.local.checkpointComplete(0, 0, 0))
+    }
+
+    @Test
+    fun replacementFailurePreservesLiveFileAndRollbackReplacesWholeFile() {
+        val dir = java.nio.file.Files.createTempDirectory("restore-test").toFile()
+        try {
+            val live = dir.resolve("live.db").apply { writeText("original") }
+            val safe = live.copyTo(dir.resolve("safe.db"))
+            val incoming = dir.resolve("incoming.db")
+            assertTrue(runCatching { BackupManager.replaceDatabase(incoming, live) }.isFailure)
+            assertEquals("original", live.readText())
+            incoming.writeText("new")
+            BackupManager.replaceDatabase(incoming, live)
+            assertEquals("new", live.readText())
+            BackupManager.replaceDatabase(safe, live)
+            assertEquals("original", live.readText())
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun snapshotMustMatchBothManifestCounts() {
+        val manifest = BackupManifest("1.4.1", 1, "", 0L, 1, 5)
+        BackupManager.verifyCounts(manifest, 1, 5)
+        for ((runs, points) in listOf(0 to 5, 1 to 4, 2 to 5, 1 to 6)) {
+            val result = runCatching { BackupManager.verifyCounts(manifest, runs, points) }
+            assertTrue(result.exceptionOrNull() is BackupException.InvalidArchive)
+        }
+    }
+
 
     @Test
     fun `manifest json round-trip preserves all metadata fields`() {

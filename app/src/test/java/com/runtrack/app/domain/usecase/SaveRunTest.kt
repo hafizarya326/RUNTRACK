@@ -100,8 +100,10 @@ class SaveRunTest {
             averagePace: Double,
             averageSpeed: Double,
             calories: Int?,
-            status: RunStatus
+            status: RunStatus,
+            points: List<TrackPoint>
         ) {
+            insertTrackPointsBatch(runId, points)
             runs.value = runs.value.map {
                 if (it.id == runId) {
                     it.copy(

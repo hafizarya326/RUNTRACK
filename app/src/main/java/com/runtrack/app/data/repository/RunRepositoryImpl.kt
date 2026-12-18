@@ -21,6 +21,8 @@ import com.runtrack.app.domain.usecase.CalculateDistance
 import com.runtrack.app.domain.usecase.CalculatePace
 import com.runtrack.app.domain.usecase.SaveRun
 import java.time.DayOfWeek
+import androidx.room.withTransaction
+import kotlinx.coroutines.sync.withLock
 import java.time.Instant
 import java.time.YearMonth
 import java.time.ZoneId
@@ -185,7 +187,10 @@ class RunRepositoryImpl(
             name = safeName,
             notes = null
         )
-        return currentDao().insertRun(entity)
+        return databaseProvider.writeMutex.withLock {
+            check(currentDao().countUnfinishedRuns() == 0) { "Masih ada sesi aktif." }
+            currentDao().insertRun(entity)
+        }
     }
 
     override suspend fun insertTrackPointsBatch(runId: Long, points: List<TrackPoint>) {
@@ -212,21 +217,21 @@ class RunRepositoryImpl(
         averagePace: Double,
         averageSpeed: Double,
         calories: Int?,
-        status: RunStatus
+        status: RunStatus,
+        points: List<TrackPoint>
     ) {
-        currentDao().updateActiveRunProgress(
-            runId = runId,
-            distanceMeters = distanceMeters,
-            durationSeconds = durationSeconds,
-            averagePace = averagePace,
-            averageSpeed = averageSpeed,
-            calories = calories,
-            status = status
-        )
+        val db = databaseProvider.current
+        db.withTransaction {
+            if (points.isNotEmpty()) insertTrackPointsBatch(runId, points)
+            val changed = db.runDao().updateActiveRunProgress(
+                runId, distanceMeters, durationSeconds, averagePace, averageSpeed, calories, status
+            )
+            check(changed == 1) { "Sesi aktif tidak ditemukan." }
+        }
     }
 
     override suspend fun finalizeRun(run: RunSession) {
-        currentDao().updateRun(
+        val changed = currentDao().updateRun(
             RunEntity(
                 id = run.id,
                 startTime = run.startTime,
@@ -242,22 +247,24 @@ class RunRepositoryImpl(
                 notes = run.notes?.trim()?.take(UserSettings.MAX_ACTIVITY_NOTES_LENGTH)?.ifEmpty { null }
             )
         )
+        check(changed == 1) { "Aktivitas gagal disimpan." }
     }
 
     override suspend fun updateRunDetails(runId: Long, name: String, notes: String?) {
-        val dao = currentDao()
-        val existing = dao.getRunById(runId) ?: return
+        val existing = currentDao().getRunById(runId) ?: return
         val trimmedName = name.trim().take(UserSettings.MAX_ACTIVITY_NAME_LENGTH)
         val safeName = trimmedName.ifEmpty { SaveRun.defaultRunNameForStartTime(existing.startTime, zoneId) }
         val safeNotes = notes?.trim()
             ?.take(UserSettings.MAX_ACTIVITY_NOTES_LENGTH)
             ?.ifEmpty { null }
         // Hanya memperbarui nama & catatan; track_points dan statistik tidak pernah disentuh (ATURAN.md 7.7 & 14.6)
-        dao.updateRunMetadata(runId = runId, name = safeName, notes = safeNotes)
+        databaseProvider.writeMutex.withLock {
+            currentDao().updateRunMetadata(runId = runId, name = safeName, notes = safeNotes)
+        }
     }
 
     override suspend fun deleteFinishedRun(runId: Long): Boolean =
-        currentDao().deleteFinishedRun(runId) > 0
+        databaseProvider.writeMutex.withLock { currentDao().deleteFinishedRun(runId) > 0 }
 
     override suspend fun discardUnfinishedRun(runId: Long): Boolean =
         currentDao().deleteUnfinishedRun(runId) > 0

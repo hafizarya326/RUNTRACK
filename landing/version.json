@@ -1,6 +1,6 @@
 {
-  "latestVersionCode": 6,
-  "latestVersionName": "1.4.0",
+  "latestVersionCode": 7,
+  "latestVersionName": "1.4.1",
   "downloadPageUrl": "https://runtrack-v1.vercel.app/",
-  "notes": "Fitur baru Target Jarak Mingguan (reset tiap Senin + progress bar di Home), Kalender Aktivitas heatmap bulanan, dan Badge Pencapaian (5K pertama & Total 100 km) di Stats."
+  "notes": "Perbaikan penyimpanan titik GPS, jeda sesaat setelah mulai, dan pemeriksaan backup ZIP. Jika penyimpanan akhir gagal, sesi tetap dijeda agar bisa dicoba lagi."
 }

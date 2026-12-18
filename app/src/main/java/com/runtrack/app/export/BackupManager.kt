@@ -15,6 +15,8 @@ import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -23,7 +25,7 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -83,35 +85,40 @@ class BackupManager(
         ioMutex.withLock {
             val tempDir = File(context.cacheDir, "backup_tmp_${System.currentTimeMillis()}")
             runCatching {
-                ensureNoActiveRun()
-
-                val db = databaseProvider.current
-                val dao = db.runDao()
-                val activityCount = dao.countFinishedRuns()
-                val trackPointCount = dao.countAllTrackPoints()
-                val settings = settingsDataStore.userSettingsFlow.first()
-
-                // Flush penuh seluruh WAL ke file database utama sebelum disalin (ATURAN.md 14.7)
-                db.checkpointWal()
-
-                val liveDbFile = context.getDatabasePath(RunDatabase.DATABASE_NAME)
-                if (!liveDbFile.exists() || liveDbFile.length() == 0L) {
-                    throw IOException("File database lokal belum tersedia untuk dicadangkan.")
-                }
-
-                tempDir.mkdirs()
                 val snapshotDbFile = File(tempDir, ENTRY_DATABASE)
-                liveDbFile.copyTo(snapshotDbFile, overwrite = true)
+                val (manifest, settings) = databaseProvider.writeMutex.withLock {
+                    ensureNoActiveRun()
 
-                val nowMillis = System.currentTimeMillis()
-                val manifest = BackupManifest(
-                    appVersion = BuildConfig.VERSION_NAME,
-                    dbSchemaVersion = RunDatabase.SCHEMA_VERSION,
-                    backupTimestampIso = DateTimeFormatter.ISO_INSTANT.format(Instant.ofEpochMilli(nowMillis)),
-                    backupTimestampMillis = nowMillis,
-                    activityCount = activityCount,
-                    trackPointCount = trackPointCount
-                )
+                    val db = databaseProvider.current
+                    val dao = db.runDao()
+                    val activityCount = dao.countFinishedRuns()
+                    val trackPointCount = dao.countAllTrackPoints()
+                    val settings = settingsDataStore.readForRestore()
+
+                    // Flush penuh seluruh WAL ke file database utama sebelum disalin (ATURAN.md 14.7)
+                    db.checkpointWal()
+
+                    val liveDbFile = context.getDatabasePath(RunDatabase.DATABASE_NAME)
+                    if (!liveDbFile.exists() || liveDbFile.length() == 0L) {
+                        throw IOException("File database lokal belum tersedia untuk dicadangkan.")
+                    }
+
+                    tempDir.mkdirs()
+                    liveDbFile.copyTo(snapshotDbFile, overwrite = true)
+
+                    val nowMillis = System.currentTimeMillis()
+                    val manifest = BackupManifest(
+                        appVersion = BuildConfig.VERSION_NAME,
+                        dbSchemaVersion = RunDatabase.SCHEMA_VERSION,
+                        backupTimestampIso = DateTimeFormatter.ISO_INSTANT.format(Instant.ofEpochMilli(nowMillis)),
+                        backupTimestampMillis = nowMillis,
+                        activityCount = activityCount,
+                        trackPointCount = trackPointCount
+                    )
+
+                    verifySqliteIntegrity(snapshotDbFile, manifest)
+                    manifest to settings
+                }
 
                 val outStream = context.contentResolver.openOutputStream(outputUri, "wt")
                     ?: throw IOException("Tidak dapat membuka file tujuan backup ZIP.")
@@ -182,7 +189,7 @@ class BackupManager(
                     throw BackupException.InvalidArchive("Snapshot database runtrack.db tidak ditemukan di backup ZIP.")
                 }
 
-                verifySqliteIntegrity(stagedDbFile, manifest.dbSchemaVersion)
+                verifySqliteIntegrity(stagedDbFile, manifest)
 
                 val settingsFile = File(stagingDir, ENTRY_SETTINGS)
                 val settings = if (settingsFile.exists()) {
@@ -210,70 +217,71 @@ class BackupManager(
      * timpa database & pengaturan, verifikasi Room bisa dibuka, dan rollback otomatis bila gagal.
      */
     suspend fun applyStagedRestore(staged: StagedBackup): Result<BackupManifest> = withContext(Dispatchers.IO) {
-        ioMutex.withLock {
-            val safetyDir = File(context.cacheDir, "restore_safety_${System.currentTimeMillis()}")
-            val liveDbFile = context.getDatabasePath(RunDatabase.DATABASE_NAME)
-            val liveWalFile = File("${liveDbFile.path}-wal")
-            val liveShmFile = File("${liveDbFile.path}-shm")
-            val previousSettings = runCatching { settingsDataStore.userSettingsFlow.first() }
-                .getOrDefault(UserSettings())
+        databaseProvider.writeMutex.withLock {
+            withContext(NonCancellable) {
+                val live = context.getDatabasePath(RunDatabase.DATABASE_NAME)
+                val safetyDir = File(live.parentFile, "restore_safety_${System.nanoTime()}")
+                val safe = File(safetyDir, ENTRY_DATABASE)
+                val incoming = File(safetyDir, "incoming.db")
+                var replaced = false
+                var retainSafety = false
+                var closed = false
+                try {
+                    ensureNoActiveRun()
+                    val previous = settingsDataStore.readForRestore()
+                    check(safetyDir.mkdir()) { "Gagal membuat direktori pengaman." }
+                    File(staged.stagingDir, ENTRY_DATABASE).copyTo(incoming)
+                    verifySqliteIntegrity(incoming, staged.manifest)
 
-            try {
-                ensureNoActiveRun()
-
-                val stagedDbFile = File(staged.stagingDir, ENTRY_DATABASE)
-                if (!stagedDbFile.exists()) {
-                    throw BackupException.InvalidArchive("File staging restore sudah tidak tersedia.")
-                }
-
-                // 1. Buat salinan pengaman database saat ini sebelum menimpa (ATURAN.md 14.7.4 & 15.17)
-                safetyDir.mkdirs()
-                runCatching { databaseProvider.current.checkpointWal() }
-                databaseProvider.closeCurrent()
-
-                if (liveDbFile.exists()) liveDbFile.copyTo(File(safetyDir, ENTRY_DATABASE), overwrite = true)
-                if (liveWalFile.exists()) liveWalFile.copyTo(File(safetyDir, "$ENTRY_DATABASE-wal"), overwrite = true)
-                if (liveShmFile.exists()) liveShmFile.copyTo(File(safetyDir, "$ENTRY_DATABASE-shm"), overwrite = true)
-
-                // 2. Ganti file database dengan snapshot tervalidasi
-                liveDbFile.parentFile?.mkdirs()
-                liveWalFile.delete()
-                liveShmFile.delete()
-                stagedDbFile.copyTo(liveDbFile, overwrite = true)
-
-                // 3. Buka ulang Room & verifikasi query benar-benar berjalan (plus jalankan migrasi jika perlu)
-                val reopened = databaseProvider.reopen()
-                reopened.runDao().countFinishedRuns()
-
-                // 4. Pulihkan pengaturan DataStore
-                settingsDataStore.updateUserSettings(staged.settings)
-
-                Result.success(staged.manifest)
-            } catch (error: Throwable) {
-                // Rollback otomatis ke salinan pengaman bila terjadi kegagalan di tengah proses
-                runCatching {
+                    val db = databaseProvider.current
+                    val original = staged.manifest.copy(
+                        dbSchemaVersion = RunDatabase.SCHEMA_VERSION,
+                        activityCount = db.runDao().countFinishedRuns(),
+                        trackPointCount = db.runDao().countAllTrackPoints()
+                    )
+                    db.checkpointWal()
+                    live.copyTo(safe)
+                    verifySqliteIntegrity(safe, original)
+                    File(safetyDir, ENTRY_SETTINGS).writeText(serializeSettingsJson(previous))
+                    ensureNoActiveRun()
                     databaseProvider.closeCurrent()
-                    liveWalFile.delete()
-                    liveShmFile.delete()
-                    val safeDb = File(safetyDir, ENTRY_DATABASE)
-                    val safeWal = File(safetyDir, "$ENTRY_DATABASE-wal")
-                    val safeShm = File(safetyDir, "$ENTRY_DATABASE-shm")
-                    if (safeDb.exists()) {
-                        safeDb.copyTo(liveDbFile, overwrite = true)
+                    closed = true
+                    replaceDatabase(incoming, live)
+                    replaced = true
+                    val dao = databaseProvider.reopen().runDao()
+                    verifyCounts(staged.manifest, dao.countFinishedRuns(), dao.countAllTrackPoints())
+                    settingsDataStore.updateUserSettings(staged.settings)
+                    Result.success(staged.manifest)
+                } catch (error: Throwable) {
+                    if (!replaced) {
+                        if (closed) databaseProvider.reopen()
+                        Result.failure(error)
+                    } else {
+                        try {
+                            databaseProvider.closeCurrent()
+                            // Keep the verified copy until Room has reopened successfully.
+                            val rollbackFile = File(safetyDir, "rollback.db")
+                            val source = runCatching {
+                                Files.createLink(rollbackFile.toPath(), safe.toPath())
+                                rollbackFile
+                            }.getOrDefault(safe)
+                            replaceDatabase(source, live)
+                            databaseProvider.reopen().runDao().countFinishedRuns()
+                            // DataStore commits atomically and is the last fallible operation.
+                            Result.failure(BackupException.RestoreRolledBack(error))
+                        } catch (rollback: Throwable) {
+                            retainSafety = true
+                            rollback.addSuppressed(error)
+                            Result.failure(IOException(
+                                "Pemulihan gagal. Periksa data sebelum mencoba lagi. Berkas pengaman dipertahankan di ${safetyDir.name}.",
+                                rollback
+                            ))
+                        }
                     }
-                    if (safeWal.exists()) {
-                        safeWal.copyTo(liveWalFile, overwrite = true)
-                    }
-                    if (safeShm.exists()) {
-                        safeShm.copyTo(liveShmFile, overwrite = true)
-                    }
-                    databaseProvider.reopen()
-                    settingsDataStore.updateUserSettings(previousSettings)
+                } finally {
+                    if (!retainSafety) safetyDir.deleteRecursively()
+                    staged.stagingDir.deleteRecursively()
                 }
-                Result.failure(BackupException.RestoreRolledBack(error))
-            } finally {
-                safetyDir.deleteRecursively()
-                staged.stagingDir.deleteRecursively()
             }
         }
     }
@@ -292,7 +300,7 @@ class BackupManager(
         }
     }
 
-    private fun verifySqliteIntegrity(dbFile: File, expectedSchemaVersion: Int) {
+    private fun verifySqliteIntegrity(dbFile: File, manifest: BackupManifest) {
         val sqlite = try {
             SQLiteDatabase.openDatabase(dbFile.absolutePath, null, SQLiteDatabase.OPEN_READONLY)
         } catch (error: Exception) {
@@ -309,9 +317,9 @@ class BackupManager(
             val userVersion = db.rawQuery("PRAGMA user_version", null).use { cursor ->
                 if (cursor.moveToFirst()) cursor.getInt(0) else 0
             }
-            if (userVersion != expectedSchemaVersion || userVersion > RunDatabase.SCHEMA_VERSION) {
+            if (userVersion != manifest.dbSchemaVersion || userVersion > RunDatabase.SCHEMA_VERSION) {
                 throw BackupException.InvalidArchive(
-                    "Versi database internal (v$userVersion) tidak cocok dengan manifest (v$expectedSchemaVersion)."
+                    "Versi database internal (v$userVersion) tidak cocok dengan manifest (v${manifest.dbSchemaVersion})."
                 )
             }
 
@@ -323,6 +331,15 @@ class BackupManager(
             }
             if ("runs" !in tables || "track_points" !in tables) {
                 throw BackupException.InvalidArchive("Tabel inti runs atau track_points tidak ditemukan di backup.")
+            }
+            fun count(sql: String) = db.rawQuery(sql, null).use {
+                check(it.moveToFirst())
+                it.getInt(0)
+            }
+            verifyCounts(manifest, count("SELECT COUNT(*) FROM runs WHERE status = 'FINISHED'"),
+                count("SELECT COUNT(*) FROM track_points"))
+            if (count("SELECT COUNT(*) FROM runs") != manifest.activityCount) {
+                throw BackupException.InvalidArchive("Backup berisi sesi yang belum selesai.")
             }
         }
     }
@@ -372,6 +389,19 @@ class BackupManager(
         private const val MAX_BACKUP_UNCOMPRESSED_BYTES = 200L * 1024L * 1024L
         private val FILE_DATE_FORMATTER: DateTimeFormatter =
             DateTimeFormatter.ofPattern("yyyyMMdd_HHmm", Locale.US)
+
+        internal fun replaceDatabase(source: File, live: File) {
+            for (suffix in listOf("-wal", "-shm", "-journal")) {
+                Files.deleteIfExists(File(live.path + suffix).toPath())
+            }
+            Files.move(source.toPath(), live.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+        }
+
+        internal fun verifyCounts(manifest: BackupManifest, runs: Int, points: Int) {
+            if (runs != manifest.activityCount || points != manifest.trackPointCount) {
+                throw BackupException.InvalidArchive("Jumlah aktivitas atau titik GPS tidak sesuai dengan manifest.")
+            }
+        }
 
         fun isAllowedZipEntryName(entryName: String): Boolean =
             entryName in ALLOWED_ENTRIES && !entryName.contains("..") && !entryName.contains("/") && !entryName.contains("\\")
