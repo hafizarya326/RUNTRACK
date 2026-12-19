@@ -9,6 +9,13 @@ import android.graphics.Paint
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.net.ConnectivityManager
+import android.net.Network
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.callbackFlow
 import android.net.NetworkCapabilities
 import com.runtrack.app.BuildConfig
 import com.runtrack.app.core.util.GeoPoint
@@ -138,4 +145,28 @@ object MapAvailability {
         }
         return renderPoints.map { OsmGeoPoint(it.latitude, it.longitude) }
     }
+}
+
+
+@Composable
+internal fun rememberMapAvailability(): MapAvailabilityState {
+    val context = LocalContext.current
+    val availability = remember(context) {
+        callbackFlow<MapAvailabilityState> {
+            val manager = context.getSystemService(ConnectivityManager::class.java)
+            fun refresh() { trySend(MapAvailability.check(context)) }
+            val callback = object : ConnectivityManager.NetworkCallback() {
+                override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) = refresh()
+                override fun onLost(network: Network) = refresh()
+            }
+            val registered = runCatching { manager?.registerDefaultNetworkCallback(callback) }.isSuccess
+            refresh()
+            awaitClose {
+                if (registered) runCatching { manager?.unregisterNetworkCallback(callback) }
+            }
+        }
+    }
+    return availability.collectAsStateWithLifecycle(initialValue = remember(context) {
+        MapAvailability.check(context)
+    }).value
 }

@@ -235,12 +235,9 @@ class ShareCardRenderer {
     ): Result<Uri> = withContext(Dispatchers.IO) {
         runCatching {
             val cacheDir = File(context.cacheDir, SHARE_CACHE_SUBDIR)
-            if (cacheDir.exists()) {
-                cacheDir.listFiles()?.forEach { it.delete() }
-            } else {
-                cacheDir.mkdirs()
-            }
-            val outFile = File(cacheDir, fileName)
+            cacheDir.mkdirs()
+            cleanupShareCache(context)
+            val outFile = File.createTempFile(fileName.removeSuffix(".png") + "-", ".png", cacheDir)
             FileOutputStream(outFile).use { output ->
                 if (!bitmap.compress(Bitmap.CompressFormat.PNG, PNG_QUALITY, output)) {
                     throw IOException("Gagal membuat file sementara untuk dibagikan.")
@@ -258,7 +255,9 @@ class ShareCardRenderer {
     fun cleanupShareCache(context: Context) {
         val cacheDir = File(context.cacheDir, SHARE_CACHE_SUBDIR)
         if (cacheDir.exists()) {
-            cacheDir.listFiles()?.forEach { runCatching { it.delete() } }
+            val cutoff = System.currentTimeMillis() - 24L * 60 * 60 * 1000
+            cacheDir.listFiles()?.filter { it.isFile && it.lastModified() < cutoff }
+                ?.forEach { runCatching { it.delete() } }
         }
     }
 

@@ -31,6 +31,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -55,6 +56,7 @@ fun SettingsScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val backupState by viewModel.backupState.collectAsStateWithLifecycle()
@@ -82,11 +84,11 @@ fun SettingsScreen(
         pendingGpxRunId = null
         if (outputUri != null && runId != null) {
             viewModel.exportRunToGpx(context, outputUri, runId) { result ->
-                val unknown = context.getString(R.string.backup_error_unknown)
+                val unknown = resources.getString(R.string.backup_error_unknown)
                 showMessage(
                     result.fold(
-                        onSuccess = { name -> context.getString(R.string.gpx_export_success, name) },
-                        onFailure = { err -> context.getString(R.string.gpx_export_error, err.message ?: unknown) }
+                        onSuccess = { name -> resources.getString(R.string.gpx_export_success, name) },
+                        onFailure = { err -> resources.getString(R.string.gpx_export_error, err.message ?: unknown) }
                     )
                 )
             }
@@ -98,11 +100,11 @@ fun SettingsScreen(
     ) { outputUri ->
         if (outputUri != null) {
             viewModel.createBackupZip(outputUri) { result ->
-                val unknown = context.getString(R.string.backup_error_unknown)
+                val unknown = resources.getString(R.string.backup_error_unknown)
                 showMessage(
                     result.fold(
-                        onSuccess = { m -> context.getString(R.string.backup_create_success, m.activityCount, m.trackPointCount) },
-                        onFailure = { err -> context.getString(R.string.backup_create_error, err.message ?: unknown) }
+                        onSuccess = { m -> resources.getString(R.string.backup_create_success, m.activityCount, m.trackPointCount) },
+                        onFailure = { err -> resources.getString(R.string.backup_create_error, err.message ?: unknown) }
                     )
                 )
             }
@@ -114,8 +116,8 @@ fun SettingsScreen(
     ) { inputUri ->
         if (inputUri != null) {
             viewModel.inspectBackupZip(inputUri) { err ->
-                val unknown = context.getString(R.string.backup_error_unknown)
-                showMessage(context.getString(R.string.backup_restore_error, err.message ?: unknown))
+                val unknown = resources.getString(R.string.backup_error_unknown)
+                showMessage(resources.getString(R.string.backup_restore_error, err.message ?: unknown))
             }
         }
     }
@@ -130,7 +132,17 @@ fun SettingsScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    LaunchedEffect(uiState.settings, backupState.restoreRevision) {
+    val saveError by viewModel.saveError.collectAsStateWithLifecycle()
+    val errorMessage = stringResource(R.string.settings_save_failed)
+    val savedMessage = stringResource(R.string.settings_weight_saved)
+    LaunchedEffect(saveError) {
+        if (saveError) {
+            showMessage(errorMessage)
+            viewModel.clearSaveError()
+        }
+    }
+    LaunchedEffect(uiState.loaded, uiState.settings, backupState.restoreRevision) {
+        if (!uiState.loaded) return@LaunchedEffect
         if (!initialized || syncedRestoreRevision != backupState.restoreRevision) {
             nameInput = uiState.settings.userName
             weightInput = uiState.settings.weightKg?.let { kg ->
@@ -185,9 +197,7 @@ fun SettingsScreen(
                     weightError = true
                 } else {
                     weightError = false
-                    viewModel.updateUserName(nameInput)
-                    viewModel.updateWeightKg(parsed)
-                    showMessage(context.getString(R.string.settings_weight_saved))
+                    if (initialized) viewModel.saveProfile(nameInput, parsed) { showMessage(savedMessage) }
                 }
             },
             onSelectGpsInterval = viewModel::updateGpsIntervalSeconds,
@@ -196,7 +206,7 @@ fun SettingsScreen(
             onCountdownChange = viewModel::updateCountdownEnabled,
             onOpenBatterySettings = { LocationUtils.openBatteryOptimizationSettings(context) },
             onExportGpxClick = {
-                if (uiState.finishedRuns.isEmpty()) showMessage(context.getString(R.string.gpx_picker_empty))
+                if (uiState.finishedRuns.isEmpty()) showMessage(resources.getString(R.string.gpx_picker_empty))
                 else showGpxPicker = true
             },
             onCreateBackupClick = { backupCreateLauncher.launch(viewModel.suggestedBackupFileName()) },
@@ -218,7 +228,7 @@ fun SettingsScreen(
             onSelectRun = { run ->
                 showGpxPicker = false
                 viewModel.checkHasTrackPoints(run.id) { hasPoints ->
-                    if (!hasPoints) showMessage(context.getString(R.string.gpx_export_no_points))
+                    if (!hasPoints) showMessage(resources.getString(R.string.gpx_export_no_points))
                     else {
                         pendingGpxRunId = run.id
                         gpxCreateLauncher.launch(viewModel.suggestedGpxFileName(run))
@@ -234,11 +244,11 @@ fun SettingsScreen(
             manifest = staged.manifest,
             onConfirm = {
                 viewModel.confirmStagedRestore { result ->
-                    val unknown = context.getString(R.string.backup_error_unknown)
+                    val unknown = resources.getString(R.string.backup_error_unknown)
                     showMessage(
                         result.fold(
-                            onSuccess = { m -> context.getString(R.string.backup_restore_success, m.activityCount) },
-                            onFailure = { err -> context.getString(R.string.backup_restore_error, err.message ?: unknown) }
+                            onSuccess = { m -> resources.getString(R.string.backup_restore_success, m.activityCount) },
+                            onFailure = { err -> resources.getString(R.string.backup_restore_error, err.message ?: unknown) }
                         )
                     )
                 }

@@ -76,6 +76,10 @@ fun SummaryScreen(
     var initialized by rememberSaveable(runId) { mutableStateOf(false) }
     var showDeleteDialog by rememberSaveable(runId) { mutableStateOf(false) }
 
+    androidx.activity.compose.BackHandler(enabled = initialized && !showDeleteDialog) {
+        viewModel.saveAndClose(runId, nameInput, notesInput, onSavedToHome)
+    }
+
     LaunchedEffect(run) {
         val loaded = run
         if (loaded != null && !initialized) {

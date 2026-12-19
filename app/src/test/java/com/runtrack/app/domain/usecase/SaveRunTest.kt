@@ -5,6 +5,7 @@ import com.runtrack.app.domain.model.RunSession
 import com.runtrack.app.domain.model.RunStatistics
 import com.runtrack.app.domain.model.RunStatus
 import com.runtrack.app.domain.model.TrackPoint
+import com.runtrack.app.domain.model.RunTarget
 import com.runtrack.app.domain.model.UserSettings
 import com.runtrack.app.domain.repository.RunRepository
 import java.time.ZoneId
@@ -20,6 +21,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SaveRunTest {
+
+    @Test fun startPassesDistanceTargetForRecovery() = runBlocking {
+        val repo = FakeRunRepository()
+        val target = RunTarget.distanceKm(5.0)
+        SaveRun(repo).startNewRun(1000L, target)
+        assertEquals(target, repo.activeTarget(1000L))
+    }
 
     private val zone = ZoneId.of("Asia/Jakarta")
 
@@ -71,7 +79,10 @@ class SaveRunTest {
 
         override fun observeUserSettings(): Flow<UserSettings> = settings
 
-        override suspend fun createActiveRun(startTimeMillis: Long, defaultName: String): Long {
+        private var savedTarget = RunTarget.none()
+        override suspend fun activeTarget(startTimeMillis: Long) = savedTarget
+        override suspend fun createActiveRun(startTimeMillis: Long, defaultName: String, target: RunTarget): Long {
+            savedTarget = target
             val id = nextId++
             runs.value = runs.value + RunSession(
                 id = id,
@@ -146,8 +157,8 @@ class SaveRunTest {
             settings.value = settings.value.copy(weeklyGoalKm = km)
         }
 
-        override suspend fun updateUserSettings(settings: UserSettings) {
-            this.settings.value = settings
+        override suspend fun updateUserSettings(transform: (UserSettings) -> UserSettings) {
+            settings.value = transform(settings.value)
         }
     }
 

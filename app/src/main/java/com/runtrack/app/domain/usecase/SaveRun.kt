@@ -3,6 +3,7 @@ package com.runtrack.app.domain.usecase
 import com.runtrack.app.domain.model.RunSession
 import com.runtrack.app.domain.model.RunStatus
 import com.runtrack.app.domain.model.TrackPoint
+import com.runtrack.app.domain.model.RunTarget
 import com.runtrack.app.domain.model.UserSettings
 import com.runtrack.app.domain.repository.RunRepository
 import java.time.Instant
@@ -22,11 +23,12 @@ class SaveRun(
     private val nowProvider: () -> Long = { System.currentTimeMillis() }
 ) {
 
-    suspend fun startNewRun(startTimeMillis: Long = nowProvider()): Long {
+    suspend fun startNewRun(startTimeMillis: Long = nowProvider(), target: RunTarget = RunTarget.none()): Long {
         val defaultName = defaultRunNameForStartTime(startTimeMillis, zoneId)
         return runRepository.createActiveRun(
             startTimeMillis = startTimeMillis,
-            defaultName = defaultName
+            defaultName = defaultName,
+            target = target
         )
     }
 

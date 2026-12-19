@@ -5,6 +5,7 @@ import com.runtrack.app.core.location.GpsSignalStrength
 import com.runtrack.app.core.location.LocationSample
 import com.runtrack.app.core.location.LocationUtils
 import com.runtrack.app.domain.model.RunTarget
+import com.runtrack.app.domain.model.RunTargetType
 import com.runtrack.app.domain.model.TrackPoint
 import com.runtrack.app.domain.model.UserSettings
 import com.runtrack.app.domain.usecase.CalculateDistance
@@ -160,7 +161,8 @@ class TrackingSessionMachine(
         savedDurationSeconds: Long,
         savedPoints: List<TrackPoint>,
         gpsIntervalSeconds: Int,
-        weightKg: Double?
+        weightKg: Double?,
+        target: RunTarget = RunTarget.none()
     ): TrackingState {
         validPoints.clear()
         validPoints.addAll(savedPoints)
@@ -182,6 +184,9 @@ class TrackingSessionMachine(
             startTimeEpochMs = startTimeEpochMs,
             endTimeEpochMs = 0L,
             durationSeconds = restoredDurationSec,
+            activeTarget = target,
+            isTargetReached = (target.type == RunTargetType.DISTANCE_KM && totalDistanceMeters >= target.distanceMeters) ||
+                (target.type == RunTargetType.DURATION_MINUTES && restoredDurationSec >= target.durationSeconds),
             distanceMeters = totalDistanceMeters,
             averagePaceSecondsPerKm = calculatePace.averagePaceSecondsPerKm(totalDistanceMeters, restoredDurationSec),
             currentPaceSecondsPerKm = null,
@@ -263,12 +268,15 @@ class TrackingSessionMachine(
         return currentState
     }
 
+    private fun segmentPace(timestamp: Long): Double? {
+        if (validPoints.lastOrNull()?.segmentIndex != currentState.segmentIndex) return null
+        return calculatePace.currentPaceSecondsPerKm(validPoints, timestamp)
+    }
+
     fun tick(): TrackingState {
         if (currentState.status != TrackingSessionStatus.RUNNING) return currentState
         val durationSec = computeCurrentActiveElapsedMs() / MILLIS_PER_SECOND
-        val currentPace = calculatePace.currentPaceSecondsPerKm(
-            validPoints = validPoints,
-            referenceTimestampMs = wallClockProvider()
+        val currentPace = segmentPace(wallClockProvider()
         )
         currentState = currentState.copy(
             durationSeconds = durationSec,
@@ -304,10 +312,7 @@ class TrackingSessionMachine(
         return when (val result = gpsNoiseFilter.evaluate(candidate, validPoints.lastOrNull())) {
             is GpsFilterResult.Rejected -> {
                 filteredOutCount++
-                val currentPace = calculatePace.currentPaceSecondsPerKm(
-                    validPoints = validPoints,
-                    referenceTimestampMs = sample.timestamp
-                )
+                val currentPace = segmentPace(sample.timestamp)
                 currentState = currentState.copy(
                     durationSeconds = durationSec,
                     currentPaceSecondsPerKm = currentPace,
@@ -323,10 +328,7 @@ class TrackingSessionMachine(
                 validPoints.add(result.point)
                 totalDistanceMeters += result.distanceDeltaMeters
 
-                val currentPace = calculatePace.currentPaceSecondsPerKm(
-                    validPoints = validPoints,
-                    referenceTimestampMs = result.point.timestamp
-                )
+                val currentPace = segmentPace(result.point.timestamp)
                 currentState = currentState.copy(
                     durationSeconds = durationSec,
                     distanceMeters = totalDistanceMeters,

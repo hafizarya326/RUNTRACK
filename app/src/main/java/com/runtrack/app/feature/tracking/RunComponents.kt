@@ -401,6 +401,7 @@ fun RunPrepCard(
 
             Button(
                 onClick = onStartClick,
+                enabled = isReady,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(PrimaryActionHeight),

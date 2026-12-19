@@ -1,4 +1,28 @@
 # PROGRESS.md
+## 20 Desember 2026 ? RUNTRACK 1.4.2 final sebelum jeda
+- APK publik di landing/downloads/RUNTRACK-v1.4.2.apk, kode 8, 2681825 byte, SHA-256 880d424bae9eb89e3c26ac179f34d01bdb989574344f9885121f2d936ce24a21. Menggantikan hasil build lokal 18 Desember.
+- Pemeriksaan GPS sebelum mulai dan sesudah hitung mundur, pembaruan koneksi peta, penyimpanan saat kembali dari ringkasan, berkas berbagi unik dengan pembersihan setelah 24 jam. Perbaikan resource Compose dan format teks. Halaman unduh mengumumkan jeda.
+- 96 tes JVM lulus, lintDebug (0 errors, 46 warnings), assembleRelease lulus. Sertifikat dan izin dibandingkan dengan 1.4.1. Belum diuji pada perangkat. Periksa kembali risiko di AUDIT-v1.4.0.md terutama batas hari, elevasi nol dan performa riwayat besar bila proyek dilanjutkan.
+
+## 18 Desember 2026 — RUNTRACK v1.4.2 lokal
+- APK `release/RUNTRACK-v1.4.2.apk`, versionCode 8, 2681830 byte, SHA-256 `ef03cd1861f4fb2560fae5e5588632ec4b35bb1a51aca4928c7f649fc7f7a9fd`. Sertifikat dan izin cocok dengan v1.4.1, skema Room tetap v1.
+- Perbaikan penyimpanan profil, penanganan kegagalan pemulihan, transaksi akhir service, target sesi baru, Auto-Resume, pace, GPS setelah berpindah aplikasi, rekor 1K/5K/10K, persentase target mingguan, dan cek update saat koneksi kembali di Home.
+- 96/96 unit test lulus, kedua reproduksi GPS dan parser JSON lokal lulus. Build rilis dan lintVitalRelease lulus. Lint debug gagal dengan 27 error dan 46 peringatan lama.
+- Website dan manifest siap lokal. Belum dipublikasikan. Tidak ada perangkat ADB. Uji profil setelah membuka ulang, jeda dan lanjut, pemulihan target serta koneksi Home di HP. Target sesi yang dibuat sebelum 1.4.2 tidak tersedia untuk dipulihkan.
+
+## 18 Desember 2026 — Pemeriksaan lanjutan 1.4.1
+Uji JVM sintetis di commit `35dcbe4` memunculkan kembali pace 299,77 detik/km sesudah Resume sebelum sampel segmen baru (TrackingState.kt 266–278). Dua pembacaan diam pada lokasi yang sama, bergeser 22 m dari titik jeda, memicu AUTO_RESUME (AutoPauseDetector.kt 216–235). Parser JSON lokal memberi UpdateAvailable untuk kode 6 dan UpToDate untuk kode 7.
+
+Tinjauan kode menemukan satu klik Simpan Profil memicu dua penulisan dari snapshot yang sama (SettingsScreen.kt 188–190 dan ProfileViewModel.kt 86–97). Pengecekan otomatis Home hanya berjalan saat ViewModel dibuat. Jalur onDestroy masih menyimpan titik tanpa progres dan kegagalan finalisasi dari dialog pemulihan belum ditangani. Belum diuji di HP, belum ada perubahan aplikasi.
+
+## 18 Desember 2026 — Patch 1.4.1 (kode 7)
+Commit `35dcbe4` menangani temuan audit 1–5. Pemeriksaan WAL dan isi snapshot, penggantian atomik dengan salinan terverifikasi, transaksi progres dan titik GPS, antrean perintah saat mulai, dan percobaan ulang saat gagal menyimpan. Skema Room dan izin tetap.
+
+Build release, lintVitalRelease dan 89/89 unit test lulus. Simulasi SQLite pada skema v1 lulus untuk rollback, retry dan checkpoint sibuk. Lint debug masih mencatat 28 error dan 46 peringatan lama. APK publik di Vercel cocok dengan rilis lokal, tanda tangan v2/v3 valid. SHA-256 `670fa80c45e37cf8ba3e74e333fabd63e6ba50c041bff943fa7d2e7b16c3b58f`. Manifest GitHub dan Vercel terverifikasi. Uji HP masih diperlukan untuk kontrol cepat dari notifikasi, kegagalan penyimpanan, dan backup/restore di perangkat uji.
+
+## 18 Desember 2026 — Audit v1.4.0
+Lihat [AUDIT-v1.4.0.md](AUDIT-v1.4.0.md) untuk 19 temuan, bukti dan skenario regresi. Prioritas pertama mencakup rollback restore, konsistensi snapshot WAL serta penyimpanan sesi dan titik GPS. Build rilis dan 83 tes lulus. Lint gagal dengan 28 error dan 46 peringatan. Belum ada HP terhubung untuk uji fisik. Audit hanya mengubah dokumentasi.
+
 ## 18 Desember 2026 — RUNTRACK v1.4.0 (kode 6)
 - Home menampilkan target mingguan opsional (Senin–Minggu). Target tersimpan di DataStore dan backup ZIP. Stats menampilkan kalender bulan berjalan dan badge 5 km dalam satu sesi serta total 100 km berdasarkan riwayat tersimpan.
 - Gradle Wrapper 9.6.0 offline berhasil menjalankan `testDebugUnitTest assembleRelease`. Semua 83 tes lulus. APK lokal `release/RUNTRACK-v1.4.0.apk` lolos verifikasi v2/v3 dengan sertifikat yang sama seperti v1.3.0. Web unduhan (`landing/` + `version.json` + `RUNTRACK-v1.4.0.apk`, `2.54 MB`, SHA-256 `8a673daa2825df5239314021ad7498658b4e8b256daa75a24c9ea139a82666d7`) dipublikasikan ke GitHub + Vercel (`https://runtrack-v1.vercel.app/`). Belum diuji di HP.

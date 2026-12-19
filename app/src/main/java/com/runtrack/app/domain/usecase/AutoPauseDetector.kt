@@ -38,6 +38,7 @@ class AutoPauseDetector {
     private var movementAnchorLon: Double? = null
     private var pauseAnchorLat: Double? = null
     private var pauseAnchorLon: Double? = null
+    private var previousDisplacement = 0.0
     private var consecutiveResumeMovingSamples: Int = 0
 
     fun reset() {
@@ -220,7 +221,11 @@ class AutoPauseDetector {
         val displacementIndicatesResume = displacementFromPause >= max(
             AutoPauseConfig.RESUME_DISPLACEMENT_METERS,
             accuracyMeters.toDouble()
-        ) && displacementFromPause <= MAX_PLAUSIBLE_SINGLE_JUMP_METERS
+        ) && displacementFromPause <= MAX_PLAUSIBLE_SINGLE_JUMP_METERS &&
+            (!hasSpeed || !speedMps.isFinite()) &&
+            (consecutiveResumeMovingSamples == 0 ||
+                displacementFromPause >= previousDisplacement + GpsFilterConfig.MIN_DISPLACEMENT_METERS)
+        previousDisplacement = displacementFromPause
 
         if (speedIndicatesResume || displacementIndicatesResume) {
             consecutiveResumeMovingSamples++

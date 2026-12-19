@@ -70,7 +70,9 @@ class RunRepositoryImplTest {
         val dayMs = 86_400_000L
         val runs = listOf(
             finishedRun(1L, fixedNow - 2 * 3_600_000L, 5_000.0, 1_500L), // Minggu ini (5 km, 5:00/km)
-            finishedRun(2L, fixedNow - 2 * dayMs, 10_000.0, 3_300L),     // Minggu ini (10 km, 5:30/km)
+            finishedRun(2L, fixedNow - 2 * dayMs, 10_000.0, 3_300L).copy(recordSeconds = mapOf(
+                PrCategory.FASTEST_1K to 260.0, PrCategory.FASTEST_5K to 1400.0, PrCategory.FASTEST_10K to 3300.0
+            )),     // Minggu ini (10 km, 5:30/km)
             finishedRun(3L, fixedNow - 10 * dayMs, 6_000.0, 2_100L)      // Bulan ini, minggu lalu (6 km)
         )
 

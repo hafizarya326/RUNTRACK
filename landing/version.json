@@ -1,6 +1,6 @@
 {
-  "latestVersionCode": 7,
-  "latestVersionName": "1.4.1",
+  "latestVersionCode": 8,
+  "latestVersionName": "1.4.2",
   "downloadPageUrl": "https://runtrack-v1.vercel.app/",
-  "notes": "Perbaikan penyimpanan titik GPS, jeda sesaat setelah mulai, dan pemeriksaan backup ZIP. Jika penyimpanan akhir gagal, sesi tetap dijeda agar bisa dicoba lagi."
+  "notes": "Pembaruan terakhir sebelum jeda pengembangan tanpa batas waktu. Perbaikan GPS, Auto-Resume, penyimpanan profil, pemulihan target lari, persentase mingguan, dan pengecekan update saat internet kembali. Rekor 1K, 5K dan 10K kini dihitung dari rute yang terekam."
 }

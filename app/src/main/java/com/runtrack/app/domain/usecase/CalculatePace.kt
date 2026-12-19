@@ -2,6 +2,7 @@ package com.runtrack.app.domain.usecase
 
 import com.runtrack.app.core.util.DistanceCalculator
 import com.runtrack.app.domain.model.PaceSplit
+import com.runtrack.app.domain.model.PrCategory
 import com.runtrack.app.domain.model.TrackPoint
 
 /**
@@ -167,6 +168,45 @@ class CalculatePace {
         return splits
     }
 
+    /** Active time as a piecewise linear function of distance, excluding pause gaps. */
+    fun recordTimes(points: List<TrackPoint>): Map<PrCategory, Double> {
+        if (points.size < 2) return emptyMap()
+        val meters = DoubleArray(points.size)
+        val seconds = DoubleArray(points.size)
+        var last = 0
+        for (i in 1 until points.size) {
+            val a = points[i - 1]
+            val b = points[i]
+            if (a.segmentIndex != b.segmentIndex || b.timestamp <= a.timestamp) continue
+            val step = DistanceCalculator.haversineMeters(a.latitude, a.longitude, b.latitude, b.longitude)
+            if (!step.isFinite() || step <= 0) continue
+            meters[last + 1] = meters[last] + step
+            seconds[last + 1] = seconds[last] + (b.timestamp - a.timestamp) / MILLIS_PER_SECOND
+            last++
+        }
+        return buildMap {
+            for ((category, km) in RECORD_DISTANCES) {
+                val distance = km * METERS_PER_KM
+                if (last == 0 || meters[last] + SPLIT_EPSILON_METERS < distance) continue
+                var best = Double.POSITIVE_INFINITY
+                // An optimum has either its start or its end on a GPS sample.
+                for (direction in listOf(1, -1)) {
+                    var right = 1
+                    for (i in 0..last) {
+                        val target = meters[i] + direction * distance
+                        if (target < -SPLIT_EPSILON_METERS || target > meters[last] + SPLIT_EPSILON_METERS) continue
+                        while (right < last && meters[right] < target) right++
+                        val left = right - 1
+                        val fraction = ((target - meters[left]) / (meters[right] - meters[left])).coerceIn(0.0, 1.0)
+                        val time = seconds[left] + fraction * (seconds[right] - seconds[left])
+                        best = minOf(best, kotlin.math.abs(time - seconds[i]))
+                    }
+                }
+                if (best.isFinite() && best > 0) put(category, best)
+            }
+        }
+    }
+
     private fun computeBestRollingWindowPace(
         validPoints: List<TrackPoint>,
         windowMeters: Double
@@ -208,6 +248,9 @@ class CalculatePace {
     }
 
     companion object {
+        private val RECORD_DISTANCES = mapOf(
+            PrCategory.FASTEST_1K to 1, PrCategory.FASTEST_5K to 5, PrCategory.FASTEST_10K to 10
+        )
         private const val METERS_PER_KM = 1000.0
         private const val MILLIS_PER_SECOND = 1000.0
         const val TARGET_ROLLING_WINDOW_MS = 12_000L

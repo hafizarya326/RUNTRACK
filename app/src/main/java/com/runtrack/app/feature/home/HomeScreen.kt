@@ -1,5 +1,15 @@
 package com.runtrack.app.feature.home
 
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -50,6 +60,31 @@ fun HomeScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    androidx.compose.runtime.LaunchedEffect(lifecycle, viewModel) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            val manager = context.getSystemService(ConnectivityManager::class.java) ?: return@repeatOnLifecycle
+            callbackFlow<Boolean> {
+                val callback = object : ConnectivityManager.NetworkCallback() {
+                    override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
+                        trySend(caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED))
+                    }
+
+                    override fun onLost(network: Network) { trySend(false) }
+                }
+                try {
+                    manager.registerDefaultNetworkCallback(callback)
+                } catch (_: RuntimeException) {
+                    trySend(true)
+                    close()
+                    return@callbackFlow
+                }
+                awaitClose { manager.unregisterNetworkCallback(callback) }
+            }.distinctUntilChanged().collect { online ->
+                if (online) viewModel.checkForUpdate()
+            }
+        }
+    }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val availableUpdate by viewModel.availableUpdate.collectAsStateWithLifecycle()
     val nowMillis = remember { System.currentTimeMillis() }
@@ -169,7 +204,7 @@ private fun HomeContent(
         }
 
         item {
-            WeeklyGoalCard(uiState.weeklyGoalKm, uiState.goalProgress, goalError, saveGoal)
+            WeeklyGoalCard(uiState.weeklyGoalKm, uiState.goalProgress, uiState.goalPercent, goalError, saveGoal)
         }
 
         item {

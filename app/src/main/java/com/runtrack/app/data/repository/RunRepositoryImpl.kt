@@ -15,6 +15,7 @@ import com.runtrack.app.domain.model.RunSession
 import com.runtrack.app.domain.model.RunStatistics
 import com.runtrack.app.domain.model.RunStatus
 import com.runtrack.app.domain.model.TrackPoint
+import com.runtrack.app.domain.model.RunTarget
 import com.runtrack.app.domain.model.UserSettings
 import com.runtrack.app.domain.repository.RunRepository
 import com.runtrack.app.domain.usecase.CalculateDistance
@@ -24,6 +25,9 @@ import java.time.DayOfWeek
 import androidx.room.withTransaction
 import kotlinx.coroutines.sync.withLock
 import java.time.Instant
+import kotlin.math.roundToLong
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.flowOn
 import java.time.YearMonth
 import java.time.ZoneId
 import java.time.temporal.TemporalAdjusters
@@ -151,26 +155,24 @@ class RunRepositoryImpl(
                     return@map emptyList<RunSession>()
                 }
                 val candidateIds = finishedRuns.filter { it.distanceMeters >= METERS_PER_KM }.map { it.id }
-                val pointsByRun = if (candidateIds.isNotEmpty()) {
-                    dao.getTrackPointsForRuns(candidateIds).groupBy { it.runId }
-                } else {
-                    emptyMap()
+                val times = mutableMapOf<Long, Map<PrCategory, Double>>()
+                for (ids in candidateIds.chunked(32)) {
+                    dao.getTrackPointsForRuns(ids).groupBy { it.runId }.forEach { (id, points) ->
+                        times[id] = calculatePace.recordTimes(points.map { it.toDomain() })
+                    }
                 }
-                val enrichedRuns = finishedRuns.map { run ->
-                    val pts = pointsByRun[run.id]?.map { it.toDomain() }.orEmpty()
-                    val splitBest = if (pts.size >= 2) calculatePace.bestPaceSecondsPerKm(pts) else null
-                    run.copy(bestPace = splitBest)
-                }
-                enrichedRuns
+                finishedRuns.map { it.copy(recordSeconds = times[it.id].orEmpty()) }
             }.combine(localDates()) { runs, date ->
                 computeStatistics(runs, date.atStartOfDay(zoneId).toInstant().toEpochMilli(), zoneId)
             }
-        }
+        }.flowOn(Dispatchers.Default)
 
     override fun observeUserSettings(): Flow<UserSettings> =
         settingsDataStore.userSettingsFlow
 
-    override suspend fun createActiveRun(startTimeMillis: Long, defaultName: String): Long {
+    override suspend fun activeTarget(startTimeMillis: Long) = settingsDataStore.activeTarget(startTimeMillis)
+
+    override suspend fun createActiveRun(startTimeMillis: Long, defaultName: String, target: RunTarget): Long {
         val safeName = defaultName.trim()
             .take(UserSettings.MAX_ACTIVITY_NAME_LENGTH)
             .ifEmpty { SaveRun.defaultRunNameForStartTime(startTimeMillis, zoneId) }
@@ -189,6 +191,7 @@ class RunRepositoryImpl(
         )
         return databaseProvider.writeMutex.withLock {
             check(currentDao().countUnfinishedRuns() == 0) { "Masih ada sesi aktif." }
+            settingsDataStore.saveTarget(startTimeMillis, target)
             currentDao().insertRun(entity)
         }
     }
@@ -271,8 +274,8 @@ class RunRepositoryImpl(
 
     override suspend fun updateWeeklyGoal(km: Double?) = settingsDataStore.updateWeeklyGoal(km)
 
-    override suspend fun updateUserSettings(settings: UserSettings) {
-        settingsDataStore.updateUserSettings(settings)
+    override suspend fun updateUserSettings(transform: (UserSettings) -> UserSettings) {
+        settingsDataStore.editSettings(transform)
     }
 
     companion object {
@@ -380,42 +383,13 @@ class RunRepositoryImpl(
             }
 
             val personalRecords = buildList {
-                runs.filter { it.distanceMeters >= 1000.0 && it.averagePace > 0.0 }
-                    .minByOrNull { it.bestPace ?: it.averagePace }
-                    ?.let { best ->
-                        add(
-                            PersonalRecord(
-                                category = PrCategory.FASTEST_1K,
-                                valueText = PaceFormatter.formatPace(best.bestPace ?: best.averagePace),
-                                runId = best.id,
-                                achievedAtMillis = best.startTime
-                            )
-                        )
-                    }
-                runs.filter { it.distanceMeters >= 5000.0 && it.averagePace > 0.0 }
-                    .minByOrNull { it.averagePace }
-                    ?.let { best5k ->
-                        add(
-                            PersonalRecord(
-                                category = PrCategory.FASTEST_5K,
-                                valueText = PaceFormatter.formatDuration((best5k.averagePace * 5.0).toLong()),
-                                runId = best5k.id,
-                                achievedAtMillis = best5k.startTime
-                            )
-                        )
-                    }
-                runs.filter { it.distanceMeters >= 10000.0 && it.averagePace > 0.0 }
-                    .minByOrNull { it.averagePace }
-                    ?.let { best10k ->
-                        add(
-                            PersonalRecord(
-                                category = PrCategory.FASTEST_10K,
-                                valueText = PaceFormatter.formatDuration((best10k.averagePace * 10.0).toLong()),
-                                runId = best10k.id,
-                                achievedAtMillis = best10k.startTime
-                            )
-                        )
-                    }
+                for (category in listOf(PrCategory.FASTEST_1K, PrCategory.FASTEST_5K, PrCategory.FASTEST_10K)) {
+                    val best = runs.minByOrNull { it.recordSeconds[category] ?: Double.POSITIVE_INFINITY } ?: continue
+                    val seconds = best.recordSeconds[category] ?: continue
+                    val value = if (category == PrCategory.FASTEST_1K) PaceFormatter.formatPace(seconds)
+                        else PaceFormatter.formatDuration(seconds.roundToLong())
+                    add(PersonalRecord(category, value, best.id, best.startTime))
+                }
                 if (longestRun != null && longestRun.distanceMeters > 0.0) {
                     add(
                         PersonalRecord(

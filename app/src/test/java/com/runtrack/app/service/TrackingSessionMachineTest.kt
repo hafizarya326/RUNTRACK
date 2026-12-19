@@ -10,6 +10,29 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TrackingSessionMachineTest {
+    @Test fun paceWaitsForFreshSegmentAfterResume() {
+        val machine = TrackingSessionMachine({ 12000L }, { 12000L })
+        machine.start(1)
+        for (i in 0..10) machine.onLocationSample(sampleAt(0.0, i * 0.00003, 1000L + i * 1000, 3f))
+        assertNotNull(machine.tick().currentPaceSecondsPerKm)
+        machine.pause()
+        machine.resume()
+        assertNull(machine.tick().currentPaceSecondsPerKm)
+        assertNull(machine.onLocationSample(sampleAt(0.0, 0.0, 12001L, 70f)).currentPaceSecondsPerKm)
+    }
+
+    @Test fun recoveredTargetsPreserveTypeAndReachedState() {
+        val machine = TrackingSessionMachine({ 1000L }, { 1000L })
+        val target = com.runtrack.app.domain.model.RunTarget.durationMinutes(5)
+        val restored = machine.restoreAndResume(1, 1, 310, emptyList(), 1, null, target)
+        assertEquals(target, restored.activeTarget)
+        assertTrue(restored.isTargetReached)
+        val pacer = com.runtrack.app.domain.model.RunTarget.pace(360)
+        val next = machine.restoreAndResume(2, 2, 310, emptyList(), 1, null, pacer)
+        assertEquals(pacer, next.activeTarget)
+        assertFalse(next.isTargetReached)
+    }
+
     @Test
     fun pauseDuringStartIsAppliedOnlyAfterIdAndFinishBlocksFurtherCommands() {
         val commands = SessionCommands()

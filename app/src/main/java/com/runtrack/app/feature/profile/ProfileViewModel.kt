@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class ProfileUiState(
+    val loaded: Boolean = false,
     val settings: UserSettings = UserSettings(),
     val totalRuns: Int = 0,
     val totalDistanceKm: Double = 0.0,
@@ -71,6 +72,7 @@ class ProfileViewModel(
         runRepository.observeFinishedRuns()
     ) { settings, stats, finishedRuns ->
         ProfileUiState(
+            loaded = true,
             settings = settings,
             totalRuns = stats.totalRuns,
             totalDistanceKm = stats.totalDistanceKm,
@@ -83,47 +85,36 @@ class ProfileViewModel(
         initialValue = ProfileUiState()
     )
 
-    fun updateUserName(name: String) {
-        val current = uiState.value.settings
+    private val _saveError = MutableStateFlow(false)
+    val saveError = _saveError.asStateFlow()
+
+    fun clearSaveError() { _saveError.value = false }
+
+    private fun editSettings(onSaved: () -> Unit = {}, transform: (UserSettings) -> UserSettings) {
         viewModelScope.launch {
-            runRepository.updateUserSettings(current.copy(userName = name))
+            try {
+                runRepository.updateUserSettings(transform)
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                _saveError.value = true
+                return@launch
+            }
+            onSaved()
         }
     }
 
-    fun updateWeightKg(weightKg: Double?) {
-        val current = uiState.value.settings
-        viewModelScope.launch {
-            runRepository.updateUserSettings(current.copy(weightKg = weightKg))
-        }
-    }
+    fun saveProfile(name: String, weightKg: Double?, onSaved: () -> Unit) =
+        editSettings(onSaved) { it.copy(userName = name, weightKg = weightKg) }
 
-    fun updateGpsIntervalSeconds(intervalSeconds: Int) {
-        val current = uiState.value.settings
-        viewModelScope.launch {
-            runRepository.updateUserSettings(current.copy(gpsIntervalSeconds = intervalSeconds))
-        }
-    }
+    fun updateGpsIntervalSeconds(intervalSeconds: Int) =
+        editSettings { it.copy(gpsIntervalSeconds = intervalSeconds) }
 
-    fun updateAudioCueEnabled(enabled: Boolean) {
-        val current = uiState.value.settings
-        viewModelScope.launch {
-            runRepository.updateUserSettings(current.copy(audioCueEnabled = enabled))
-        }
-    }
+    fun updateAudioCueEnabled(enabled: Boolean) = editSettings { it.copy(audioCueEnabled = enabled) }
 
-    fun updateAutoPauseEnabled(enabled: Boolean) {
-        val current = uiState.value.settings
-        viewModelScope.launch {
-            runRepository.updateUserSettings(current.copy(autoPauseEnabled = enabled))
-        }
-    }
+    fun updateAutoPauseEnabled(enabled: Boolean) = editSettings { it.copy(autoPauseEnabled = enabled) }
 
-    fun updateCountdownEnabled(enabled: Boolean) {
-        val current = uiState.value.settings
-        viewModelScope.launch {
-            runRepository.updateUserSettings(current.copy(countdownEnabled = enabled))
-        }
-    }
+    fun updateCountdownEnabled(enabled: Boolean) = editSettings { it.copy(countdownEnabled = enabled) }
 
     fun suggestedGpxFileName(run: RunSession): String = gpxExporter.suggestedFileName(run)
 

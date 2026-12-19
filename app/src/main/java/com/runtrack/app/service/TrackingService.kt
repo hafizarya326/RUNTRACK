@@ -36,7 +36,6 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -138,7 +137,7 @@ class TrackingService : Service() {
 
             val runIdResult = runCatching {
                 withContext(Dispatchers.IO) {
-                    saveRun.startNewRun(sessionMachine.state.startTimeEpochMs)
+                    saveRun.startNewRun(sessionMachine.state.startTimeEpochMs, target)
                 }
             }
             val createdRunId = runIdResult.getOrNull()
@@ -194,21 +193,22 @@ class TrackingService : Service() {
             val loaded = runCatching {
                 withContext(Dispatchers.IO) {
                     val run = runRepository.getRunById(runId)
+                    val target = run?.let { runRepository.activeTarget(it.startTime) } ?: RunTarget.none()
                     val points = runRepository.getTrackPoints(runId)
                     val settings = runRepository.observeUserSettings().first()
-                    Triple(run, points, settings)
+                    Triple(run, points, settings to target)
                 }
             }.getOrNull()
 
             val savedRun = loaded?.first
             if (savedRun == null || savedRun.status == RunStatus.FINISHED) {
-                publishState(sessionMachine.reset())
+                publishState(sessionMachine.reset().copy(error = TrackingError.DATABASE_FAILURE))
                 stopTrackingService()
                 return@launch
             }
 
             val savedPoints = loaded.second
-            val settings = loaded.third
+            val (settings, target) = loaded.third
 
             val restoredState = sessionMachine.restoreAndResume(
                 runId = savedRun.id,
@@ -216,29 +216,24 @@ class TrackingService : Service() {
                 savedDurationSeconds = savedRun.durationSeconds,
                 savedPoints = savedPoints,
                 gpsIntervalSeconds = settings.gpsIntervalSeconds,
-                weightKg = settings.weightKg
+                weightKg = settings.weightKg,
+                target = target
             )
             applyTrackingAssistSettings(settings)
             lastAnnouncedKm = KilometerCueFormatter.completedKilometers(restoredState.distanceMeters)
-            durationAtLastKmSeconds = restoredState.durationSeconds
-            targetReachedAnnounced = false
+            durationAtLastKmSeconds = com.runtrack.app.domain.usecase.CalculatePace()
+                .kilometerSplits(savedPoints).filterNot { it.isPartial }
+                .sumOf { it.paceSecondsPerKm }.toLong().coerceAtMost(restoredState.durationSeconds)
+            targetReachedAnnounced = restoredState.isTargetReached
             autoPauseDetector.reset()
 
             publishState(restoredState)
             TrackingNotification.notifySafely(this@TrackingService, restoredState)
 
-            runCatching {
-                withContext(Dispatchers.IO) {
-                    runRepository.updateActiveRunProgress(
-                        runId = savedRun.id,
-                        distanceMeters = restoredState.distanceMeters,
-                        durationSeconds = restoredState.durationSeconds,
-                        averagePace = restoredState.averagePaceSecondsPerKm ?: 0.0,
-                        averageSpeed = restoredState.averageSpeedKmh,
-                        calories = restoredState.estimatedCalories,
-                        status = RunStatus.RUNNING
-                    )
-                }
+            if (!flushPendingToDatabase(RunStatus.RUNNING)) {
+                publishState(sessionMachine.reset().copy(error = TrackingError.DATABASE_FAILURE))
+                stopTrackingService()
+                return@launch
             }
 
             lastFlushElapsedMs = SystemClock.elapsedRealtime()
@@ -720,14 +715,15 @@ class TrackingService : Service() {
         stopActiveJobs()
         releaseWakeLock()
         releaseAudioCueAnnouncer()
-        // Flush sinkron terakhir jika service dihentikan OS saat masih ada titik di buffer
-        val runId = sessionMachine.state.activeRunId
-        if (runId != null && pendingPointsBuffer.isNotEmpty()) {
-            val remaining = pendingPointsBuffer.toList()
-            pendingPointsBuffer.clear()
-            runCatching {
-                runBlocking(Dispatchers.IO) {
-                    runRepository.insertTrackPointsBatch(runId, remaining)
+        // Wait behind any commit already in flight without blocking the Android main thread.
+        if (sessionMachine.state.activeRunId != null && !commands.closing && !commands.starting) {
+            serviceScope.launch {
+                withContext(NonCancellable) {
+                    sessionMachine.pause()
+                    val saved = flushPendingToDatabase(RunStatus.PAUSED)
+                    publishState(sessionMachine.reset().copy(
+                        error = if (saved) TrackingError.NONE else TrackingError.DATABASE_FAILURE
+                    ))
                 }
             }
         }

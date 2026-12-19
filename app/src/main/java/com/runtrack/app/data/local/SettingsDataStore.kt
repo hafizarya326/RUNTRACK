@@ -7,9 +7,11 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.runtrack.app.domain.model.RunTarget
 import com.runtrack.app.domain.model.UserSettings
 import java.io.IOException
 import kotlinx.coroutines.flow.Flow
@@ -69,18 +71,38 @@ class SettingsDataStore(
         }
     }
 
-    suspend fun updateUserSettings(settings: UserSettings) {
-        val cleanName = settings.userName.trim().take(UserSettings.MAX_USER_NAME_LENGTH)
-        val validWeight = settings.weightKg?.takeIf {
-            it.isFinite() && it in UserSettings.MIN_WEIGHT_KG..UserSettings.MAX_WEIGHT_KG
-        }
-        val validInterval = if (settings.gpsIntervalSeconds in UserSettings.ALLOWED_GPS_INTERVALS_SECONDS) {
-            settings.gpsIntervalSeconds
-        } else {
-            UserSettings.DEFAULT_GPS_INTERVAL_SECONDS
-        }
-
+    suspend fun saveTarget(start: Long, target: RunTarget) {
         context.runTrackSettingsDataStore.edit { prefs ->
+            prefs[TARGET_START] = start
+            prefs[TARGET_TYPE] = target.type.name
+            prefs[TARGET_DISTANCE] = target.distanceMeters
+            prefs[TARGET_DURATION] = target.durationSeconds
+            prefs[TARGET_PACE] = target.paceSecondsPerKm
+        }
+    }
+
+    suspend fun activeTarget(start: Long): RunTarget {
+        val prefs = context.runTrackSettingsDataStore.data.first()
+        if (prefs[TARGET_START] != start) return RunTarget.none()
+        return RunTarget.fromRaw(prefs[TARGET_TYPE], prefs[TARGET_DISTANCE] ?: 0.0,
+            prefs[TARGET_DURATION] ?: 0L, prefs[TARGET_PACE] ?: 0)
+    }
+
+    suspend fun updateUserSettings(settings: UserSettings) = editSettings { settings }
+
+    suspend fun editSettings(transform: (UserSettings) -> UserSettings) {
+        context.runTrackSettingsDataStore.edit { prefs ->
+            val settings = transform(decode(prefs))
+            val cleanName = settings.userName.trim().take(UserSettings.MAX_USER_NAME_LENGTH)
+            val validWeight = settings.weightKg?.takeIf {
+                it.isFinite() && it in UserSettings.MIN_WEIGHT_KG..UserSettings.MAX_WEIGHT_KG
+            }
+            val validInterval = if (settings.gpsIntervalSeconds in UserSettings.ALLOWED_GPS_INTERVALS_SECONDS) {
+                settings.gpsIntervalSeconds
+            } else {
+                UserSettings.DEFAULT_GPS_INTERVAL_SECONDS
+            }
+
             prefs[KEY_USER_NAME] = cleanName
             if (settings.weeklyGoalKm == null) prefs.remove(KEY_WEEKLY_GOAL)
             else prefs[KEY_WEEKLY_GOAL] = settings.weeklyGoalKm
@@ -97,6 +119,11 @@ class SettingsDataStore(
     }
 
     companion object {
+        private val TARGET_START = longPreferencesKey("target_start")
+        private val TARGET_TYPE = stringPreferencesKey("target_type")
+        private val TARGET_DISTANCE = doublePreferencesKey("target_distance")
+        private val TARGET_DURATION = longPreferencesKey("target_duration")
+        private val TARGET_PACE = intPreferencesKey("target_pace")
         private val KEY_WEEKLY_GOAL = doublePreferencesKey("weekly_goal_km")
         private val KEY_USER_NAME = stringPreferencesKey("user_name")
         private val KEY_WEIGHT_KG = doublePreferencesKey("weight_kg")

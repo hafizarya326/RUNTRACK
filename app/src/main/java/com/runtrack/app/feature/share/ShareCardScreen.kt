@@ -37,6 +37,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -55,6 +56,7 @@ fun ShareCardScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -76,8 +78,8 @@ fun ShareCardScreen(
     ) { photoUri ->
         if (photoUri != null) {
             viewModel.selectBackgroundPhoto(context, photoUri) { err ->
-                val unknown = context.getString(R.string.backup_error_unknown)
-                showMessage(context.getString(R.string.share_card_photo_error, err.message ?: unknown))
+                val unknown = resources.getString(R.string.backup_error_unknown)
+                showMessage(resources.getString(R.string.share_card_photo_error, err.message ?: unknown))
             }
         }
     }
@@ -87,11 +89,11 @@ fun ShareCardScreen(
     ) { outputUri ->
         if (outputUri != null) {
             viewModel.saveToSafUri(context, outputUri) { result ->
-                val unknown = context.getString(R.string.backup_error_unknown)
+                val unknown = resources.getString(R.string.backup_error_unknown)
                 showMessage(
                     result.fold(
-                        onSuccess = { name -> context.getString(R.string.share_card_saved_saf, name) },
-                        onFailure = { err -> context.getString(R.string.share_card_save_error, err.message ?: unknown) }
+                        onSuccess = { name -> resources.getString(R.string.share_card_saved_saf, name) },
+                        onFailure = { err -> resources.getString(R.string.share_card_save_error, err.message ?: unknown) }
                     )
                 )
             }
@@ -139,14 +141,14 @@ fun ShareCardScreen(
                     onSaveClick = {
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                             viewModel.saveToGallery(context) { result ->
-                                val unknown = context.getString(R.string.backup_error_unknown)
+                                val unknown = resources.getString(R.string.backup_error_unknown)
                                 showMessage(
                                     result.fold(
                                         onSuccess = { name ->
-                                            context.getString(R.string.share_card_saved_gallery, name)
+                                            resources.getString(R.string.share_card_saved_gallery, name)
                                         },
                                         onFailure = { err ->
-                                            context.getString(R.string.share_card_save_error, err.message ?: unknown)
+                                            resources.getString(R.string.share_card_save_error, err.message ?: unknown)
                                         }
                                     )
                                 )
@@ -157,7 +159,7 @@ fun ShareCardScreen(
                     },
                     onShareClick = {
                         viewModel.prepareShareUri(context) { result ->
-                            val unknown = context.getString(R.string.backup_error_unknown)
+                            val unknown = resources.getString(R.string.backup_error_unknown)
                             result.fold(
                                 onSuccess = { contentUri ->
                                     val shareIntent = Intent(Intent.ACTION_SEND).apply {
@@ -168,13 +170,13 @@ fun ShareCardScreen(
                                     }
                                     val chooser = Intent.createChooser(
                                         shareIntent,
-                                        context.getString(R.string.share_card_chooser_title)
+                                        resources.getString(R.string.share_card_chooser_title)
                                     )
                                     shareSheetLauncher.launch(chooser)
                                 },
                                 onFailure = { err ->
                                     showMessage(
-                                        context.getString(R.string.share_card_share_error, err.message ?: unknown)
+                                        resources.getString(R.string.share_card_share_error, err.message ?: unknown)
                                     )
                                 }
                             )

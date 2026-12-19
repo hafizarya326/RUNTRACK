@@ -201,7 +201,11 @@ class MainActivity : ComponentActivity() {
                             }
                         },
                         onFinishClick = {
-                            runViewModel.finalizeRecoveredRun(pendingRecovery.run.id) { finishedId ->
+                            runViewModel.finalizeRecoveredRun(pendingRecovery.run.id, onFailure = {
+                                android.widget.Toast.makeText(
+                                    this@MainActivity, R.string.tracking_error_database, android.widget.Toast.LENGTH_LONG
+                                ).show()
+                            }) { finishedId ->
                                 navController.navigate(Screen.summaryRoute(finishedId)) {
                                     launchSingleTop = true
                                 }

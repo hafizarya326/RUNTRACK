@@ -46,7 +46,8 @@ data class RunSession(
     val calories: Int?,
     val status: RunStatus,
     val name: String,
-    val notes: String?
+    val notes: String?,
+    val recordSeconds: Map<PrCategory, Double> = emptyMap()
 )
 
 /**

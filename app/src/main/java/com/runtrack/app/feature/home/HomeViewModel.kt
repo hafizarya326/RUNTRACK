@@ -22,6 +22,7 @@ import java.io.IOException
 data class HomeUiState(
     val userName: String = "",
     val weeklyGoalKm: Double? = null,
+    val goalPercent: Int = 0,
     val goalProgress: Float = 0f,
     val weeklyDistanceKm: Double = 0.0,
     val weeklyRuns: Int = 0,
@@ -47,6 +48,7 @@ class HomeViewModel(
         HomeUiState(
             userName = settings.userName,
             weeklyGoalKm = settings.weeklyGoalKm,
+            goalPercent = settings.weeklyGoalKm?.let { WeeklyGoal.percent(stats.weeklyDistanceKm, it) } ?: 0,
             goalProgress = settings.weeklyGoalKm?.let { WeeklyGoal.progress(stats.weeklyDistanceKm, it) } ?: 0f,
             weeklyDistanceKm = stats.weeklyDistanceKm,
             weeklyRuns = stats.weeklyRuns,
@@ -61,12 +63,15 @@ class HomeViewModel(
         initialValue = HomeUiState()
     )
 
-    init {
-        viewModelScope.launch {
-            val result = updateChecker.checkForUpdate()
-            if (result is UpdateCheckResult.UpdateAvailable) {
-                _availableUpdate.value = result.info
+    private var dismissedCode: Int? = null
+
+    suspend fun checkForUpdate() {
+        when (val result = updateChecker.checkForUpdate()) {
+            is UpdateCheckResult.UpdateAvailable -> {
+                if (result.info.latestVersionCode != dismissedCode) _availableUpdate.value = result.info
             }
+            is UpdateCheckResult.UpToDate -> _availableUpdate.value = null
+            UpdateCheckResult.Unavailable -> Unit
         }
     }
 
@@ -85,6 +90,7 @@ class HomeViewModel(
     }
 
     fun dismissUpdateBanner() {
+        dismissedCode = _availableUpdate.value?.latestVersionCode
         _availableUpdate.value = null
     }
 

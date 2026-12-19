@@ -83,7 +83,7 @@ fun RunRouteMap(
     height: Dp = 220.dp
 ) {
     val context = LocalContext.current
-    val availability = remember(context) { MapAvailability.check(context) }
+    val availability = rememberMapAvailability()
 
     if (routePoints.isEmpty()) {
         EmptyRouteMapCard(height = height, modifier = modifier)
@@ -158,7 +158,7 @@ fun LiveRunMap(
     height: Dp = 190.dp
 ) {
     val context = LocalContext.current
-    val availability = remember(context) { MapAvailability.check(context) }
+    val availability = rememberMapAvailability()
 
     if (availability != MapAvailabilityState.AVAILABLE) {
         val segments = remember(routePoints) {

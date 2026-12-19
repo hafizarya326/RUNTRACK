@@ -62,6 +62,12 @@ fun RunScreen(
     var isCountingDown by rememberSaveable { mutableStateOf(false) }
     var isScreenLocked by rememberSaveable { mutableStateOf(false) }
 
+    fun readyToStart(): Boolean {
+        val accuracy = viewModel.uiState.value.previewSample?.accuracy ?: return false
+        return accuracy > 0f && accuracy <= LocationUtils.READY_ACCURACY_METERS &&
+            LocationUtils.hasFineLocationPermission(context) && LocationUtils.isLocationEnabled(context)
+    }
+
     fun refreshDeviceState() {
         hasFinePermission = LocationUtils.hasFineLocationPermission(context)
         hasApproxOnly = LocationUtils.hasApproximateOnlyPermission(context)
@@ -96,10 +102,16 @@ fun RunScreen(
         )
     }
 
+    var resumed by remember { mutableStateOf(false) }
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) refreshDeviceState()
-            else if (event == Lifecycle.Event.ON_PAUSE) viewModel.stopGpsWarmupPreview()
+            if (event == Lifecycle.Event.ON_RESUME) {
+                refreshDeviceState()
+                resumed = true
+            } else if (event == Lifecycle.Event.ON_PAUSE) {
+                resumed = false
+                viewModel.stopGpsWarmupPreview()
+            }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
@@ -114,8 +126,8 @@ fun RunScreen(
         onDispose { view.keepScreenOn = false }
     }
 
-    LaunchedEffect(hasFinePermission, isGpsEnabled, tracking.status) {
-        if (hasFinePermission && isGpsEnabled && tracking.status == TrackingSessionStatus.IDLE) {
+    LaunchedEffect(resumed, hasFinePermission, isGpsEnabled, tracking.status) {
+        if (resumed && hasFinePermission && isGpsEnabled && tracking.status == TrackingSessionStatus.IDLE) {
             viewModel.startGpsWarmupPreview()
         } else {
             viewModel.stopGpsWarmupPreview()
@@ -203,7 +215,7 @@ fun RunScreen(
                 onCountdownComplete = {
                     isCountingDown = false
                     refreshDeviceState()
-                    if (LocationUtils.hasFineLocationPermission(context) && LocationUtils.isLocationEnabled(context)) {
+                    if (readyToStart()) {
                         viewModel.startRun(context)
                     }
                 },
@@ -218,7 +230,7 @@ fun RunScreen(
                     onAdjustTargetStep = viewModel::adjustSelectedTarget,
                     onStartClick = {
                         refreshDeviceState()
-                        if (LocationUtils.hasFineLocationPermission(context) && LocationUtils.isLocationEnabled(context)) {
+                        if (readyToStart()) {
                             if (uiState.countdownEnabled) isCountingDown = true else viewModel.startRun(context)
                         }
                     }

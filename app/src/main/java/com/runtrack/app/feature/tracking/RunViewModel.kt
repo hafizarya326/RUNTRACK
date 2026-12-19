@@ -130,6 +130,7 @@ class RunViewModel(
     fun stopGpsWarmupPreview() {
         warmupJob?.cancel()
         warmupJob = null
+        previewSampleFlow.value = null
     }
 
     fun selectTargetType(type: RunTargetType) {
@@ -174,20 +175,29 @@ class RunViewModel(
     }
 
     fun resumeRecoveredRun(context: Context, runId: Long) {
+        if (recoveryJob?.isActive == true) return
         stopGpsWarmupPreview()
         TrackingService.resumeRecoveredTracking(context, runId)
     }
 
-    fun finalizeRecoveredRun(runId: Long, onFinalized: (Long) -> Unit) {
-        viewModelScope.launch {
-            val finished = saveRun.finalizeRecoveredRun(runId)
-            if (finished != null) {
-                onFinalized(finished.id)
+    private var recoveryJob: Job? = null
+
+    fun finalizeRecoveredRun(runId: Long, onFailure: () -> Unit, onFinalized: (Long) -> Unit) {
+        if (recoveryJob?.isActive == true) return
+        recoveryJob = viewModelScope.launch {
+            val finished = try {
+                saveRun.finalizeRecoveredRun(runId)
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                null
             }
+            if (finished == null) onFailure() else onFinalized(finished.id)
         }
     }
 
     fun discardRecoveredRun(runId: Long) {
+        if (recoveryJob?.isActive == true) return
         viewModelScope.launch {
             saveRun.discardUnfinishedRun(runId)
         }

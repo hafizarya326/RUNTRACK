@@ -1,7 +1,7 @@
 package com.runtrack.app.domain.model
 
 /**
- * Jenis target opsional sebelum memulai sesi lari (disimpan in-memory selama sesi aktif,
+ * Jenis target opsional sebelum memulai sesi lari (disimpan lokal berdasarkan waktu mulai sesi,
  * tanpa mengubah skema database Room v1).
  */
 enum class RunTargetType {

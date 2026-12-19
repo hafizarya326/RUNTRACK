@@ -18,7 +18,7 @@ import java.util.Locale
 import com.runtrack.app.domain.usecase.WeeklyGoal
 
 @Composable
-fun WeeklyGoalCard(goal: Double?, progress: Float, error: Boolean, save: (Double?) -> Unit) {
+fun WeeklyGoalCard(goal: Double?, progress: Float, percent: Int, error: Boolean, save: (Double?) -> Unit) {
     var editing by rememberSaveable { mutableStateOf(false) }
     Surface(shape = RoundedCornerShape(20.dp), color = RunTrackSurface) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
@@ -29,15 +29,15 @@ fun WeeklyGoalCard(goal: Double?, progress: Float, error: Boolean, save: (Double
                 }
             }
             if (goal != null) {
-                val color = if (progress >= 1f) RunTrackSuccess else RunTrackAccent
+                val color = if (percent == 100) RunTrackSuccess else RunTrackAccent
                 LinearProgressIndicator(
                     progress = { progress }, modifier = Modifier.fillMaxWidth(),
                     color = color, trackColor = RunTrackOutline
                 )
                 Text(
                     stringResource(
-                        if (progress >= 1f) R.string.goal_reached else R.string.goal_progress,
-                        NumberFormat.getNumberInstance(Locale.forLanguageTag("id-ID")).format(goal), (progress * 100).toInt()
+                        if (percent == 100) R.string.goal_reached else R.string.goal_progress,
+                        NumberFormat.getNumberInstance(Locale.forLanguageTag("id-ID")).format(goal), percent
                     ),
                     Modifier.padding(vertical = 8.dp), color = color
                 )

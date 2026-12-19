@@ -33,6 +33,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -55,6 +56,7 @@ fun ActivityDetailScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val runFlow = remember(runId) { viewModel.observeRun(runId) }
     val pointsFlow = remember(runId) { viewModel.observeTrackPoints(runId) }
     val splitsFlow = remember(runId) { viewModel.observePaceSplits(runId) }
@@ -78,9 +80,9 @@ fun ActivityDetailScreen(
                 runId = runId
             ) { result ->
                 val message = result.fold(
-                    onSuccess = { fileName -> context.getString(R.string.gpx_export_success, fileName) },
+                    onSuccess = { fileName -> resources.getString(R.string.gpx_export_success, fileName) },
                     onFailure = { err ->
-                        context.getString(R.string.gpx_export_error, err.message ?: unknownErrorMessage)
+                        resources.getString(R.string.gpx_export_error, err.message ?: unknownErrorMessage)
                     }
                 )
                 scope.launch { snackbarHostState.showSnackbar(message) }

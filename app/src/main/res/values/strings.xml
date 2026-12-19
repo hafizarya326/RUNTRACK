@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">RUNTRACK</string>
     <string name="app_tagline">Pelacak Lari Pribadi Offline</string>
-    <string name="app_version_label">Versi 1.4.1</string>
+    <string name="app_version_label">Versi 1.4.2</string>
 
     <!-- Bottom Navigation (5 menu terkunci sesuai ATURAN.md) -->
     <string name="nav_home">Home</string>
@@ -167,6 +167,7 @@
     <string name="settings_weight_placeholder">Kosongkan jika tidak ingin diisi</string>
     <string name="settings_weight_helper">Dipakai hanya untuk estimasi kalori pada lari berikutnya. Tidak mengubah riwayat lama.</string>
     <string name="settings_weight_error">Masukkan angka antara 20 sampai 300 kg, atau kosongkan.</string>
+    <string name="settings_save_failed">Pengaturan gagal disimpan. Periksa ruang penyimpanan lalu coba lagi.</string>
     <string name="settings_weight_saved">Pengaturan profil diperbarui.</string>
     <string name="settings_unit_title">Satuan</string>
     <string name="settings_unit_desc">Kilometer (km) — terkunci sesuai spesifikasi RUNTRACK</string>
@@ -248,7 +249,7 @@
     <string name="tracking_gps_weak">Sinyal GPS Lemah (±%1$d m) · Tunggu di area terbuka</string>
     <string name="tracking_gps_searching">Mencari sinyal GPS…</string>
     <string name="tracking_gps_ready_hint">Sinyal GPS siap (≤ 20 m). Tracking tetap berjalan meski layar mati atau tanpa internet.</string>
-    <string name="tracking_gps_wait_hint">Disarankan menunggu akurasi GPS ≤ 20 m di ruang terbuka sebelum mulai.</string>
+    <string name="tracking_gps_wait_hint">Tunggu hingga akurasi GPS ≤ 20 m di ruang terbuka sebelum mulai.</string>
 
     <string name="tracking_perm_title">Izin Lokasi Akurat Diperlukan</string>
     <string name="tracking_perm_desc">RUNTRACK membutuhkan izin Lokasi Tepat (GPS) untuk mencatat rute dan posisi lari secara lokal di HP. Data tidak pernah dikirim ke server.</string>
@@ -348,7 +349,7 @@
 
     <string name="settings_section_about">Tentang RUNTRACK</string>
     <string name="settings_about_title">RUNTRACK — Personal Running Tracker</string>
-    <string name="settings_about_desc">100% berjalan lokal di HP Anda. Tanpa akun, tanpa server, tanpa langganan, dan tanpa pelacakan pihak ketiga.</string>
+    <string name="settings_about_desc" formatted="false">100% berjalan lokal di HP Anda. Tanpa akun, tanpa server, tanpa langganan, dan tanpa pelacakan pihak ketiga.</string>
 
     <!-- Peta OpenStreetMap & Explore (Fase 6, migrasi OSM atas keputusan user) -->
     <string name="map_unavailable_offline_badge">PETA TIDAK TERSEDIA · OFFLINE</string>
